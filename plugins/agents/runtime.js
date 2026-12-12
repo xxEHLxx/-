@@ -214,12 +214,21 @@ async function respond(conn, entry, batch) {
     }
 
     const notes = (await records.forContact(inst.id, contact, 'note', 5).catch(() => [])).map((r) => r.title);
+    const job = pending.get(keyOf(inst.id, chatJid));
     try {
-        const reply = await think({ inst, snap, conv, contact, contactName, chatJid, group, notes, number: conn.number });
+        const reply = await think({ inst, snap, conv, contact, contactName, chatJid, group, notes, number: conn.number, resumeFrom: job && job.partial });
         if (reply) await send(reply);
+        settle(inst, conv, chatJid);
         maybeSummarize(inst, snap, conv).catch(() => {});
     } catch (e) {
         activity.bump(inst.owner_id, inst.id, 'errors');
+        if (retriable(e) && park({ inst, conv, number: conn.number, chatJid, contact, contactName, group, error: e })) {
+            const hk = `hold|${inst.id}|${chatJid}`;
+            // Message d'attente (hors historique, pour que la reprise sache que le client attend toujours).
+            if (!group && !notices.get(hk) && ai.pausedFor() > 60000) { notices.set(hk, 1, 3600000); await manager.send(conn.number, chatJid, { text: 'Merci pour votre message ! Je vous réponds dans quelques instants.' }).catch(() => {}); }
+            return;
+        }
+        drop(inst.id, conv, chatJid);
         const k = `err|${inst.id}|${e.code || 'x'}`;
         if (!notices.get(k)) { notices.set(k, 1, 10 * 60000); activity.record({ ownerId: inst.owner_id, installationId: inst.id, number: conn.number, type: 'agent.error', level: 'error', message: `L’agent n’a pas pu répondre : ${e.message}` }); }
         const fk = `fallback|${inst.id}|${chatJid}`;
@@ -231,13 +240,136 @@ async function respond(conn, entry, batch) {
     }
 }
 
+// ---------- Reprise automatique ----------
+// Quand l'IA est indisponible (jetons épuisés, clé expirée, limite de débit, délai dépassé, FreeModel injoignable),
+// la réponse n'est pas abandonnée : la discussion est marquée « en attente » (conservée en base, donc après un
+// redémarrage aussi) puis relancée avec un délai croissant et dès la levée de la pause, jusqu'à ce que la réponse
+// parte ou que la fenêtre de reprise (ai.retryWindowHours) soit dépassée — seulement alors un humain prend le relais.
+const pending = new Map(); // installation|discussion -> tâche
+const keyOf = (instId, chatJid) => `${instId}|${chatJid}`;
+const RETRY_CODES = new Set(['ai_paused', 'ai_busy', 'ai_queue_timeout', 'ai_timeout', 'ai_network', 'ai_unconfigured', 'ai_empty', 'ai_loop']);
+function retriable(e) {
+    if (!e) return false;
+    if (RETRY_CODES.has(e.code)) return true;
+    const st = (e.extra && e.extra.providerStatus) || 0;
+    return [401, 402, 408, 409, 429, 500, 502, 503, 504, 520, 522, 524, 529].includes(st) || e.code === 'offline' || !!e.net;
+}
+const windowMs = () => (Number(AI.retryWindowHours) || 24) * 3600000;
+const backoff = (attempts) => Math.min(30000 * 2 ** Math.min(attempts, 6), 15 * 60000); // 30 s, 1 min, 2 min… 15 min
+function park({ inst, conv, number, chatJid, contact, contactName, group, error, since }) {
+    const k = keyOf(inst.id, chatJid);
+    const job = pending.get(k) || { instId: inst.id, ownerId: inst.owner_id, number, chatJid, contact, contactName, group, attempts: 0, since: since || Date.now(), partial: null };
+    if (Date.now() - job.since > windowMs()) { pending.delete(k); return false; }
+    // Réponse vide ou boucle d'outils : défaut du modèle, pas d'indisponibilité ; trois essais au plus.
+    if (error && ['ai_empty', 'ai_loop'].includes(error.code) && job.attempts >= 3) { pending.delete(k); return false; }
+    job.attempts++;
+    job.number = number || job.number;
+    job.lastError = error ? error.message : null;
+    if (error && Array.isArray(error.partial) && error.partial.length) job.partial = error.partial;
+    job.nextAt = Date.now() + Math.max(backoff(job.attempts - 1), Math.min(ai.pausedFor(), 15 * 60000));
+    pending.set(k, job);
+    if (conv && !conv.pending_since) conversations.patch(conv, { pending_since: new Date(job.since).toISOString() });
+    if (job.attempts === 1) activity.record({ ownerId: inst.owner_id, installationId: inst.id, number, type: 'agent.retry', level: 'warn', message: `Réponse à ${contactName || contact} retardée (${error ? error.message : 'IA indisponible'}) : nouvel essai automatique.`, meta: { chat: chatJid } });
+    scheduleRetry();
+    return true;
+}
+function drop(instId, conv, chatJid) {
+    pending.delete(keyOf(instId, chatJid));
+    if (conv && conv.pending_since) conversations.patch(conv, { pending_since: null });
+}
+function settle(inst, conv, chatJid) {
+    const k = keyOf(inst.id, chatJid);
+    const job = pending.get(k);
+    pending.delete(k);
+    if (conv && conv.pending_since) conversations.patch(conv, { pending_since: null });
+    if (job && job.attempts > 0) activity.record({ ownerId: inst.owner_id, installationId: inst.id, number: job.number, type: 'agent.retry_done', message: `Réponse envoyée à ${job.contactName || job.contact} après ${job.attempts} reprise(s).`, meta: { chat: chatJid } });
+}
+async function giveUp(job, entry, conv) {
+    pending.delete(keyOf(job.instId, job.chatJid));
+    if (conv) conversations.patch(conv, { pending_since: null, needs_human: true });
+    activity.record({ ownerId: job.ownerId, installationId: job.instId, number: job.number, type: 'agent.error', level: 'error', message: `Réponse abandonnée après ${job.attempts} essai(s) sur ${AI.retryWindowHours || 24} h : ${job.lastError || 'IA indisponible'}. La discussion attend une réponse humaine.`, meta: { chat: job.chatJid } });
+    if (entry && !job.group) await manager.send(job.number, job.chatJid, { text: 'Merci pour votre patience ! Je transmets votre message à l’équipe, qui vous répond dès que possible.' }).catch(() => {});
+}
+
+let retryTimer = null;
+let retrying = false;
+function scheduleRetry(ms) {
+    if (!pending.size) return;
+    const next = ms ?? Math.max(1000, Math.min(...[...pending.values()].map((j) => j.nextAt)) - Date.now());
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = unrefTimer(setTimeout(runRetries, next));
+}
+async function runRetries() {
+    retryTimer = null;
+    if (retrying) return;
+    retrying = true;
+    try {
+        for (const [k, job] of [...pending]) {
+            if (job.nextAt > Date.now()) continue;
+            if (ai.pausedFor() > 0) { job.nextAt = Date.now() + Math.min(ai.pausedFor(), 15 * 60000); continue; }
+            const qk = k;
+            if (queues.get(qk)) { job.nextAt = Date.now() + 5000; continue; } // une réponse est déjà en préparation
+            const entry = (await installations.activeForNumber(job.number).catch(() => [])).find((e) => String(e.inst.id) === String(job.instId));
+            if (!entry) { // agent suspendu, désinstallé ou numéro changé : on n'insiste pas
+                pending.delete(k);
+                db.from('conversations').update({ pending_since: null }).eq('installation_id', job.instId).eq('chat_jid', job.chatJid).then(() => {}, () => {});
+                continue;
+            }
+            const conv = await conversations.get(entry.inst, job.chatJid).catch(() => null);
+            if (!conv || conversations.isPaused(conv) || conv.needs_human) { drop(job.instId, conv, job.chatJid); continue; }
+            if (!conv.messages.length || conv.messages[conv.messages.length - 1].r === 'a') { settle(entry.inst, conv, job.chatJid); continue; } // déjà répondu
+            if (Date.now() - job.since > windowMs()) { await giveUp(job, entry, conv); continue; }
+            if (manager.status(job.number).status !== 'online') { job.nextAt = Date.now() + 60000; continue; } // reprise quand le numéro revient
+            try {
+                const notes = (await records.forContact(entry.inst.id, job.contact, 'note', 5).catch(() => [])).map((r) => r.title);
+                const reply = await think({ inst: entry.inst, snap: entry.snap, conv, contact: job.contact, contactName: job.contactName, chatJid: job.chatJid, group: job.group, notes, number: job.number, resumeFrom: job.partial || 'unknown' });
+                if (reply) {
+                    await manager.typing(job.number, job.chatJid, true).catch(() => {});
+                    const content = { text: reply };
+                    if ((entry.inst.config || {}).ai_badge && !job.group && job.chatJid.endsWith('@s.whatsapp.net')) content.ai = true;
+                    await manager.send(job.number, job.chatJid, content);
+                    conversations.push(conv, 'a', reply);
+                    activity.bump(entry.inst.owner_id, entry.inst.id, 'messages_out');
+                    countReply(entry.inst, job.contact);
+                }
+                settle(entry.inst, conv, job.chatJid);
+                maybeSummarize(entry.inst, entry.snap, conv).catch(() => {});
+            } catch (e) {
+                const again = retriable(e) && park({ inst: entry.inst, conv, number: job.number, chatJid: job.chatJid, contact: job.contact, contactName: job.contactName, group: job.group, error: e });
+                if (!again) { log.warn(`Reprise abandonnée (${e.code || e.message})`); await giveUp({ ...job, lastError: e.message }, entry, conv); }
+            }
+        }
+    } catch (e) { log.warn('Reprises :', e.message); }
+    finally { retrying = false; scheduleRetry(); }
+}
+// Après un redémarrage : reprend les discussions restées sans réponse.
+async function restorePending() {
+    const since = new Date(Date.now() - windowMs()).toISOString();
+    const rows = await db.run(db.from('conversations').select('installation_id,owner_id,chat_jid,contact_name,is_group,pending_since,messages')
+        .not('pending_since', 'is', null).gt('pending_since', since).eq('needs_human', false).limit(500), 'conv.pending').catch((e) => { log.warn('Reprises non restaurées :', e.message); return []; });
+    const insts = new Map();
+    for (const r of rows || []) {
+        let inst = insts.get(r.installation_id);
+        if (inst === undefined) { inst = await db.run(db.from('agent_installations').select('id,owner_id,connection_number,status').eq('id', r.installation_id).maybeSingle(), 'inst.pending').catch(() => null); insts.set(r.installation_id, inst); }
+        if (!inst || inst.status !== 'active' || !inst.connection_number) continue;
+        const contact = r.is_group ? jidUser(r.chat_jid) : cleanNum(jidUser(r.chat_jid));
+        pending.set(keyOf(inst.id, r.chat_jid), { instId: inst.id, ownerId: inst.owner_id, number: inst.connection_number, chatJid: r.chat_jid, contact, contactName: r.contact_name, group: r.is_group, attempts: 1, since: new Date(r.pending_since).getTime(), partial: null, nextAt: Date.now() + 30000 });
+    }
+    if (pending.size) { log.info(`${pending.size} réponse(s) en attente reprise(s) après redémarrage.`); scheduleRetry(30000); }
+}
+const pendingCount = (ownerId) => [...pending.values()].filter((j) => !ownerId || String(j.ownerId) === String(ownerId)).length;
+
 // Boucle IA + outils (bornée). Renvoie le texte de réponse final.
-async function think({ inst, snap, conv, contact, contactName, chatJid, group, notes, number, dryRun = false, onEvent, history }) {
+async function think({ inst, snap, conv, contact, contactName, chatJid, group, notes, number, dryRun = false, onEvent, history, resumeFrom }) {
     const toolNames = tools.allowed(snap, inst);
     const { model } = await ai.resolveModel(inst.model || snap.model, { needTools: toolNames.length > 0 });
     const msgs = [{ role: 'system', content: systemPrompt(snap, inst, { contactName, notes, summary: conv && conv.summary, group, toolNames }) }];
     const hist = history || (conv ? conv.messages : []);
     for (const h of hist.slice(-(settings.retention.conversationMessagesKept || 14))) msgs.push({ role: h.r === 'a' ? 'assistant' : 'user', content: h.t });
+    const base = msgs.length;
+    // Reprise après une interruption de l'IA : les outils déjà exécutés ne sont pas relancés.
+    if (Array.isArray(resumeFrom) && resumeFrom.length) msgs.push(...resumeFrom);
+    else if (resumeFrom === 'unknown') msgs.push({ role: 'system', content: 'Reprise après une interruption technique : certaines actions ont peut-être déjà été enregistrées. Vérifiez avant de recréer une commande, une réservation ou une relance.' });
     const ctx = {
         inst, snap, contact, contactName, chatJid, dryRun,
         notifyOwner: (text, kind) => notifyOwner(inst, number, text, kind, dryRun),
@@ -251,7 +383,9 @@ async function think({ inst, snap, conv, contact, contactName, chatJid, group, n
     const temperature = (snap.params && snap.params.temperature) ?? AI.temperature;
     for (let round = 0; round <= (AI.maxToolRounds || 3); round++) {
         const last = round === (AI.maxToolRounds || 3);
-        const r = await ai.chat({ model, messages: msgs, tools: last ? undefined : defs, temperature });
+        let r;
+        try { r = await ai.chat({ model, messages: msgs, tools: last ? undefined : defs, temperature }); }
+        catch (e) { e.partial = msgs.slice(base); throw e; }
         if (!dryRun) { activity.bump(inst.owner_id, inst.id, 'ai_calls'); if (r.usage) activity.bump(inst.owner_id, inst.id, 'tokens', r.usage.total_tokens || 0); }
         if (!r.toolCalls.length) {
             const text = cleanText(r.content, 3500).replace(/^#+\s*/gm, '');
@@ -404,6 +538,8 @@ function scheduleFollowups(ms = 60000) { if (followTimer) clearTimeout(followTim
 function start() {
     manager.setHandlers({ onMessage, onOwnMessage, onGroupParticipants });
     scheduleFollowups(2 * 60000);
+    ai.onResume(() => { for (const j of pending.values()) j.nextAt = Date.now(); scheduleRetry(1000); });
+    restorePending().catch(() => {});
 }
 
-module.exports = { start, think, systemPrompt, matchesScope, contactOf };
+module.exports = { start, think, systemPrompt, matchesScope, contactOf, pendingCount };

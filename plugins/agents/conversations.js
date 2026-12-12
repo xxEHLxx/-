@@ -26,7 +26,7 @@ async function get(inst, jid, { contactName, isGroup } = {}) {
         try { row = await loading.get(k); } catch (e) { if (!e.net) throw e; }
         c = mem.get(k) || {
             owner_id: inst.owner_id, installation_id: inst.id, chat_jid: jid, contact_name: null, is_group: !!isGroup, summary: null,
-            messages: [], message_count: 0, needs_human: false, paused_until: null, last_at: nowIso(), notes: [],
+            messages: [], message_count: 0, needs_human: false, paused_until: null, pending_since: null, last_at: nowIso(), notes: [],
             ...(row || {})
         };
         if (!Array.isArray(c.messages)) c.messages = [];
@@ -62,7 +62,7 @@ async function flush() {
     dirty.clear();
     const rows = keys.map((k) => mem.get(k)).filter(Boolean).map((c) => ({
         owner_id: c.owner_id, installation_id: c.installation_id, chat_jid: c.chat_jid, contact_name: c.contact_name, is_group: c.is_group,
-        summary: c.summary, messages: c.messages, message_count: c.message_count, needs_human: c.needs_human, paused_until: c.paused_until, last_at: c.last_at
+        summary: c.summary, messages: c.messages, message_count: c.message_count, needs_human: c.needs_human, paused_until: c.paused_until, pending_since: c.pending_since || null, last_at: c.last_at
     }));
     for (let i = 0; i < rows.length; i += 100) {
         const chunk = rows.slice(i, i + 100);
@@ -79,7 +79,7 @@ function forgetInstallation(installationId) { for (const k of [...mem.keys()]) i
 // ---- Espace propriétaire ----
 async function list(ownerId, { installationId, needsHuman, before, limit = 30 } = {}) {
     await flush().catch(() => {});
-    let q = db.from('conversations').select('id,installation_id,chat_jid,contact_name,is_group,summary,message_count,needs_human,paused_until,last_at,messages').eq('owner_id', ownerId).order('last_at', { ascending: false }).limit(Math.min(60, limit));
+    let q = db.from('conversations').select('id,installation_id,chat_jid,contact_name,is_group,summary,message_count,needs_human,paused_until,pending_since,last_at,messages').eq('owner_id', ownerId).order('last_at', { ascending: false }).limit(Math.min(60, limit));
     if (installationId) q = q.eq('installation_id', installationId);
     if (needsHuman) q = q.eq('needs_human', true);
     if (before) q = q.lt('last_at', before);

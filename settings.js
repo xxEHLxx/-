@@ -53,6 +53,7 @@ module.exports = {
             PASSWORD_MIN: 10,
             LOGIN_FAILS_BEFORE_LOCK: 8,          // échecs de mot de passe / code 2FA avant blocage temporaire
             LOCK_MS: 15 * 60 * 1000,
+            SESSION_RENEW_MS: 24 * 60 * 60 * 1000, // session utilisée : prolongée de 30 j au plus une fois par jour (jamais d'expiration en cours d'usage)
             SESSION_TOUCH_MS: 10 * 60 * 1000     // fréquence maximale de mise à jour de « dernière activité » d'une session
         },
         totpIssuer: 'KEWA'
@@ -80,6 +81,9 @@ module.exports = {
         requestTimeoutMs: 60000, // délai d'expiration d'un appel non diffusé
         streamTimeoutMs: 180000,
         maxRetries: 2,           // 429 / 502 / 503 / 529 uniquement, en respectant Retry-After
+        quotaPauseMs: 5 * 60 * 1000,   // jetons épuisés (402) : pause puis reprise automatique, doublée tant que le quota reste épuisé…
+        maxPauseMs: 60 * 60 * 1000,    // …sans dépasser ce plafond. Une clé remplacée dans settings.js est relue sans redémarrage.
+        retryWindowHours: 24,          // une réponse WhatsApp retardée est relancée automatiquement pendant cette durée
         modelsCacheMs: 10 * 60 * 1000,
         maxToolRounds: 3,
         replyMaxTokens: 2048,    // FreeModel relève toute valeur inférieure à 2048

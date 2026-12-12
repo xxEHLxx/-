@@ -46,7 +46,33 @@ export function stagger(container) { [...container.children].forEach((c, i) => c
 
 // ---------- API ----------
 export class ApiError extends Error { constructor(msg, status, code, data) { super(msg); this.status = status; this.code = code; this.data = data; } }
-export async function api(path, { method = 'GET', body, signal, raw } = {}) {
+// IA momentanément indisponible (jetons épuisés, limite de débit, file pleine, délai dépassé) : la demande est
+// relancée automatiquement, au rythme indiqué par le serveur, tant que l'attente totale reste raisonnable.
+const AI_RETRY = new Set(['ai_paused', 'ai_busy', 'ai_queue_timeout', 'ai_timeout', 'ai_network']);
+const AI_RETRY_BUDGET_MS = 5 * 60 * 1000;
+const PROVIDER_RETRY = [401, 402, 429, 502, 503, 504, 529];
+const aiRetriable = (e) => !!e.code && e.code !== 'ai_unconfigured' && (AI_RETRY.has(e.code) || (e.code.startsWith('ai_') && (e.status === 429 || PROVIDER_RETRY.includes(e.data && e.data.providerStatus))));
+const waitFor = (ms, signal) => new Promise((resolve, reject) => {
+  const t = setTimeout(resolve, ms);
+  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); }, { once: true });
+});
+async function withAiRetry(run, signal) {
+  const start = Date.now();
+  let attempt = 0, told = false;
+  for (;;) {
+    try { return await run(); }
+    catch (e) {
+      if (!(e instanceof ApiError) || !aiRetriable(e) || (signal && signal.aborted)) throw e;
+      const wait = Math.max(2000, Math.min(((e.data && e.data.retryAfter) || 0) * 1000 || 3000 * 2 ** attempt, 60000));
+      if (Date.now() - start + wait > AI_RETRY_BUDGET_MS) throw e;
+      attempt++;
+      if (!told) { told = true; toast(`${e.message} Nouvel essai automatique dans ${Math.ceil(wait / 1000)} s…`, 'info'); }
+      await waitFor(wait, signal);
+    }
+  }
+}
+export function api(path, opts = {}) { return withAiRetry(() => apiOnce(path, opts), opts.signal); }
+async function apiOnce(path, { method = 'GET', body, signal, raw } = {}) {
   const opts = { method, credentials: 'same-origin', headers: { Accept: 'application/json' }, signal };
   if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
   let res;
@@ -61,8 +87,11 @@ export async function api(path, { method = 'GET', body, signal, raw } = {}) {
 }
 // Lecture d'un flux SSE émis en réponse à un POST (bac d'essai, conseiller).
 export async function stream(path, body, onEvent, signal) {
-  const res = await api(path, { method: 'POST', body, signal, raw: true });
-  if (!res.ok) { const d = await res.json().catch(() => ({})); throw new ApiError(d.error || `Erreur ${res.status}`, res.status, d.code); }
+  const res = await withAiRetry(async () => {
+    const r = await apiOnce(path, { method: 'POST', body, signal, raw: true });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new ApiError(d.error || `Erreur ${r.status}`, r.status, d.code, d); }
+    return r;
+  }, signal);
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = '';

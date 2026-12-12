@@ -76,6 +76,19 @@ async function issueSession(res, owner, { ip, ua, method }) {
     updateOwner(owner.id, { last_login_at: nowIso(), ...(owner.email_verified_at ? {} : { email_verified_at: nowIso() }) }).catch(() => {});
     return jti;
 }
+// Renouvellement glissant : une session utilisée est prolongée (nouveau jeton, même identifiant) au plus une fois
+// par jour ; seule une session inutilisée pendant SESSION_MAX_AGE_MS expire.
+async function renewSession(res, claims, owner) {
+    if (!claims || !claims.jti || !claims.iat || Date.now() - claims.iat * 1000 < (CFG.SESSION_RENEW_MS || 86400000)) return false;
+    const expiresAt = new Date(Date.now() + CFG.SESSION_MAX_AGE_MS).toISOString();
+    try { await db.run(db.from('owner_sessions').update({ expires_at: expiresAt, last_seen_at: nowIso() }).eq('id', claims.jti).eq('owner_id', owner.id).is('revoked_at', null), 'renewSession'); }
+    catch (e) { return false; } // Supabase indisponible : l'ancien jeton reste valable, nouvel essai à la requête suivante
+    const s = sessionCache.get(claims.jti);
+    if (s) s.expires_at = expiresAt;
+    const token = jwt.sign({ sub: owner.id, jti: claims.jti, mfa: true }, JWT_SECRET, { expiresIn: CFG.SESSION_TTL });
+    res.cookie(CFG.SESSION_COOKIE, token, { httpOnly: true, secure: settings.server.nodeEnv === 'production', sameSite: 'lax', maxAge: CFG.SESSION_MAX_AGE_MS, path: '/' });
+    return true;
+}
 function clearSession(res) { res.clearCookie(CFG.SESSION_COOKIE, { path: '/' }); }
 function readToken(req) {
     const token = (req.cookies && req.cookies[CFG.SESSION_COOKIE]) || '';
@@ -438,7 +451,7 @@ async function syncAdmins() {
 
 module.exports = {
     normalizeEmail, maskEmail, getOwner, findOwnerByEmail, updateOwner, publicOwner, describeDevice,
-    issueSession, clearSession, readToken, resolveSession, listSessions, revokeSession, revokeAll,
+    issueSession, renewSession, clearSession, readToken, resolveSession, listSessions, revokeSession, revokeAll,
     startEmailRequest, startEmailChange, decide, poll, cancel, passwordLogin, completeMfa,
     setPassword, removePassword, hasResetGrant, totpSetup, totpEnable, totpDisable, syncAdmins, ownerCache
 };

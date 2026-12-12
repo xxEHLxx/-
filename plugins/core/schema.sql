@@ -256,6 +256,9 @@ create table if not exists conversations (
   created_at timestamptz not null default now()
 );
 create unique index if not exists conversations_unique on conversations (installation_id, chat_jid);
+-- Réponse retardée (IA indisponible) : reprise automatique, y compris après un redémarrage.
+alter table conversations add column if not exists pending_since timestamptz;
+create index if not exists conversations_pending_idx on conversations (pending_since) where pending_since is not null;
 create index if not exists conversations_owner_idx on conversations (owner_id, last_at desc);
 
 -- ---------- Activité (événements importants uniquement, purge automatique) ----------

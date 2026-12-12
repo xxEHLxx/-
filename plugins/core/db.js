@@ -96,6 +96,8 @@ async function checkSchema() {
     }));
     const { error: colErr } = await from('owners').select('id,email,role,password_hash,totp_enabled', { head: true }).limit(1);
     if (colErr && !isNetErr(colErr) && !missing.includes('owners')) missing.push('owners (colonnes KEWA 2)');
+    const { error: convErr } = await from('conversations').select('id,pending_since', { head: true }).limit(1);
+    if (convErr && !isNetErr(convErr) && !missing.includes('conversations')) missing.push('conversations.pending_since');
     return missing;
 }
 

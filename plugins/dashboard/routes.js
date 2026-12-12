@@ -2,12 +2,14 @@
 
 // Tableau de bord : uniquement des données mesurées (installations, numéros, statistiques, activité, alertes).
 const express = require('express');
+const settings = require('../../settings');
 const installations = require('../agents/installations');
 const records = require('../agents/records');
 const conversations = require('../agents/conversations');
 const builder = require('../agents/builder');
 const activity = require('../activity');
 const ai = require('../ai/freemodel');
+const runtime = require('../agents/runtime');
 const wa = require('../whatsapp/routes');
 const catalog = require('../marketplace/catalog');
 const { wrap, rateLimit } = require('../core/http');
@@ -23,11 +25,13 @@ async function gather(ownerId) {
     return { insts, conns, stats, recent, waiting, open };
 }
 
-function alertsFor({ insts, conns, waiting }) {
+function alertsFor({ insts, conns, waiting, ownerId }) {
     const alerts = [];
+    const delayed = ownerId ? runtime.pendingCount(ownerId) : 0;
+    if (delayed) alerts.push({ level: 'info', code: 'ai_retry', title: `${delayed} réponse(s) en cours de reprise`, detail: 'L’IA était indisponible : KEWA relance automatiquement ces réponses jusqu’à ce qu’elles partent.', action: 'activity' });
     const aiState = ai.status();
     if (!aiState.configured) alerts.push({ level: 'warn', code: 'ai_missing', title: 'IA non configurée', detail: 'La clé FreeModel n’est pas renseignée côté serveur : les agents ne peuvent pas encore répondre.', action: 'ai' });
-    else if (aiState.paused) alerts.push({ level: 'warn', code: 'ai_paused', title: 'IA momentanément en pause', detail: aiState.paused.reason || 'Le fournisseur a limité les requêtes.', action: 'ai' });
+    else if (aiState.paused) alerts.push({ level: 'warn', code: 'ai_paused', title: 'IA momentanément en pause', detail: `${aiState.paused.reason || 'Le fournisseur a limité les requêtes.'} Reprise automatique à ${new Date(aiState.paused.until).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: settings.server.timezone })}.`, action: 'ai' });
     for (const c of conns) {
         if (c.status === 'logged_out') alerts.push({ level: 'error', code: 'wa_logged_out', title: `Numéro +${c.number} déconnecté`, detail: 'WhatsApp a fermé la session liée. Générez un nouveau code d’appairage.', action: 'connections', target: c.number });
         else if (['pairing_expired', 'unpaired'].includes(c.status)) alerts.push({ level: 'warn', code: 'wa_unpaired', title: `Numéro +${c.number} non appairé`, detail: 'Le code d’appairage n’a pas été saisi. Demandez-en un nouveau.', action: 'connections', target: c.number });
@@ -52,7 +56,7 @@ function routes() {
         res.send({
             installations: g.insts.map((i) => ({ id: i.id, name: i.name, agentName: i.agentName, icon: i.icon, kind: i.kind, status: i.status, connection: i.connection, updateAvailable: i.updateAvailable })),
             connections: g.conns.map((c) => ({ number: c.number, label: c.label, status: c.status, waName: c.waName, agents: c.agents.length })),
-            stats: g.stats, recent: g.recent, waiting: g.waiting, openRecords: g.open, alerts: alertsFor(g), suggestions,
+            stats: g.stats, recent: g.recent, waiting: g.waiting, openRecords: g.open, alerts: alertsFor({ ...g, ownerId: req.user.id }), suggestions,
             insights: insightCache.get(String(req.user.id)) || null
         });
     }));

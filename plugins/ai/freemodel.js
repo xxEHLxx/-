@@ -5,7 +5,8 @@
  * - modèles réellement disponibles via GET /models (cache), aucune liste inventée ;
  * - file d'attente bornée et limite d'appels simultanés ;
  * - délais d'expiration, nouvelles tentatives uniquement sur 429/502/503/529 en respectant Retry-After ;
- * - pause automatique quand le quota est épuisé (402) ou la clé refusée (401/403) ;
+ * - pause automatique quand le quota est épuisé (402) ou la clé refusée (401), levée toute seule à l'échéance
+ *   (pauses progressives si le quota reste épuisé) avec notification des tâches en attente de reprise ;
  * - streaming SSE (ping ignorés, erreurs en cours de flux détectées, réponses incomplètes signalées).
  */
 const settings = require('../../settings');
@@ -17,11 +18,35 @@ const BASE = String(AI.baseUrl || 'https://freemodel.in/v1').replace(/\/+$/, '')
 const modelsCache = new TTLCache(AI.modelsCacheMs || 600000, 4);
 
 const state = {
-    active: 0, queue: [], pausedUntil: 0, pauseReason: null,
+    active: 0, queue: [], pausedUntil: 0, pauseReason: null, pauseStreak: 0, resumeTimer: null,
     lastError: null, lastOkAt: 0, calls: 0, failures: 0, tokens: 0,
     rate: { limit: null, remaining: null, reset: null, tokensRemaining: null }
 };
 const configured = () => !!AI.apiKey;
+
+// Clé expirée ou absente : settings.js est relu à chaud. Remplacer la clé suffit, sans redémarrer KEWA ;
+// les tâches en attente reprennent aussitôt.
+const fs = require('fs');
+const SETTINGS_PATH = require.resolve('../../settings');
+function readKeyFromDisk() {
+    const cached = require.cache[SETTINGS_PATH];
+    try { delete require.cache[SETTINGS_PATH]; const fresh = require(SETTINGS_PATH); return String((fresh.ai && fresh.ai.apiKey) || ''); }
+    catch (e) { log.warn('Relecture de settings.js impossible :', e.message); return null; }
+    finally { if (cached) require.cache[SETTINGS_PATH] = cached; }
+}
+// Seule une clé effectivement modifiée dans le fichier est appliquée (jamais d'effacement de la clé en mémoire).
+let diskKey = readKeyFromDisk();
+function reloadKey() {
+    const key = readKeyFromDisk();
+    if (key === null || key === diskKey) return false;
+    diskKey = key;
+    if (!key || key === AI.apiKey) return false;
+    AI.apiKey = key;
+    modelsCache.clear();
+    log.info('Nouvelle clé FreeModel chargée depuis settings.js.');
+    return true;
+}
+try { fs.watchFile(SETTINGS_PATH, { interval: 5000, persistent: false }, () => { if (reloadKey() && AI.apiKey) resume(); }); } catch (e) { /* surveillance facultative */ }
 
 // ---------- File d'attente / concurrence ----------
 function acquire() {
@@ -66,11 +91,23 @@ function describe(status, body) {
     };
     return { code: String(code || status), message: map[status] || e.message || `Erreur FreeModel (${status}).` };
 }
-function pause(ms, reason) {
+// Pause automatique, levée seule à l'échéance. Si le quota est toujours épuisé à la reprise, la pause suivante
+// s'allonge (×2, plafonnée) ; le premier appel réussi remet tout à zéro.
+const resumeListeners = new Set();
+function onResume(fn) { resumeListeners.add(fn); return () => resumeListeners.delete(fn); }
+function notifyResume() { for (const fn of resumeListeners) { try { fn(); } catch (e) { log.warn('Reprise IA :', e.message); } } }
+function pause(ms, reason, { escalate = false } = {}) {
+    if (escalate) { ms = Math.min(ms * 2 ** state.pauseStreak, AI.maxPauseMs || 3600000); state.pauseStreak++; }
     state.pausedUntil = Date.now() + ms;
     state.pauseReason = reason;
-    log.warn(`IA en pause ${Math.round(ms / 1000)} s : ${reason}`);
+    if (state.resumeTimer) clearTimeout(state.resumeTimer);
+    state.resumeTimer = setTimeout(() => { state.resumeTimer = null; reloadKey(); log.info('IA : reprise automatique après la pause.'); notifyResume(); }, ms + 250);
+    if (state.resumeTimer.unref) state.resumeTimer.unref();
+    log.warn(`IA en pause ${Math.round(ms / 1000)} s (reprise automatique) : ${reason}`);
 }
+function succeeded() { state.lastOkAt = Date.now(); state.lastError = null; state.pauseStreak = 0; }
+function resume() { state.pausedUntil = 0; state.pauseStreak = 0; if (state.resumeTimer) { clearTimeout(state.resumeTimer); state.resumeTimer = null; } notifyResume(); }
+const pausedFor = () => Math.max(0, state.pausedUntil - Date.now());
 function assertAvailable() {
     if (!configured()) throw httpErr(503, 'L’IA n’est pas configurée : ajoutez la clé FreeModel dans settings.js (ai.apiKey).', 'ai_unconfigured');
     if (state.pausedUntil > Date.now()) throw httpErr(503, `IA indisponible : ${state.pauseReason}`, 'ai_paused', { retryAfter: Math.ceil((state.pausedUntil - Date.now()) / 1000) });
@@ -112,7 +149,7 @@ async function call(path, body, opts = {}) {
                 if (body.stream) { handed = true; return { res, done }; }
                 let json;
                 try { json = await res.json(); } finally { done(); }
-                state.calls++; state.lastOkAt = Date.now(); state.lastError = null;
+                state.calls++; succeeded();
                 if (json && json.usage) state.tokens += json.usage.total_tokens || 0;
                 return { json };
             }
@@ -121,8 +158,8 @@ async function call(path, body, opts = {}) {
             const d = describe(res.status, err);
             state.failures++; state.lastError = { at: Date.now(), status: res.status, ...d };
             const retryAfter = Number(res.headers.get('retry-after')) || 0;
-            if (res.status === 402) pause(15 * 60000, d.message);
-            if (res.status === 401) pause(10 * 60000, d.message);
+            if (res.status === 402) pause(AI.quotaPauseMs || 5 * 60000, d.message, { escalate: true });
+            if (res.status === 401) pause(10 * 60000, d.message, { escalate: true });
             if (res.status === 503 && retryAfter >= 300) pause(retryAfter * 1000, d.message);
             const retriable = [429, 502, 503, 529].includes(res.status);
             if (retriable && attempt < (AI.maxRetries ?? 2) && !(opts.signal && opts.signal.aborted)) {
@@ -131,7 +168,7 @@ async function call(path, body, opts = {}) {
                 await sleep(wait);
                 continue;
             }
-            throw httpErr(res.status === 429 ? 429 : 502, d.message, `ai_${d.code}`, { providerStatus: res.status });
+            throw httpErr(res.status === 429 ? 429 : 502, d.message, `ai_${d.code}`, { providerStatus: res.status, ...(retryAfter || pausedFor() ? { retryAfter: retryAfter || Math.ceil(pausedFor() / 1000) } : {}) });
         }
     } finally { if (!handed) release(); }
 }
@@ -144,7 +181,7 @@ async function listModels({ fresh = false } = {}) {
         const { res, done } = await request('/models', { timeoutMs: 20000 });
         let json;
         try { json = await res.json().catch(() => null); } finally { done(); }
-        if (!res.ok) { const d = describe(res.status, json); throw httpErr(502, d.message, `ai_${d.code}`); }
+        if (!res.ok) { const d = describe(res.status, json); if (res.status === 401) pause(10 * 60000, d.message, { escalate: true }); throw httpErr(502, d.message, `ai_${d.code}`, { providerStatus: res.status }); }
         return ((json && json.data) || []).filter((m) => m && m.id && (!m.type || m.type === 'chat')).map((m) => ({
             id: String(m.id), name: m.name || m.id, description: m.description || '', ownedBy: m.owned_by || null,
             contextWindow: m.context_window || null, capabilities: Array.isArray(m.capabilities) ? m.capabilities : [],
@@ -229,7 +266,7 @@ async function chatStream({ model, messages, temperature, maxTokens, signal, onD
                 if (j.usage) usage = j.usage;
             }
         }
-        state.calls++; state.lastOkAt = Date.now();
+        state.calls++; succeeded();
         if (usage) state.tokens += usage.total_tokens || 0;
     } catch (e) {
         if (e.status) throw e;
@@ -249,4 +286,4 @@ function status() {
     };
 }
 
-module.exports = { configured, listModels, getModel, resolveModel, chat, chatStream, structured, status, resume: () => { state.pausedUntil = 0; } };
+module.exports = { configured, listModels, getModel, resolveModel, chat, chatStream, structured, status, resume, onResume, pausedFor };

@@ -9,11 +9,14 @@ const { wrap, rateLimit, validate } = require('../core/http');
 const { httpErr, cleanLine } = require('../core/util');
 
 // ---------- Middlewares ----------
-async function attachUser(req, _res, next) {
+async function attachUser(req, res, next) {
     try {
         const claims = svc.readToken(req);
         const owner = claims ? await svc.resolveSession(claims) : null;
-        if (owner) { req.user = { id: owner.id, jti: claims.jti || null }; req.owner = owner; }
+        if (owner) {
+            req.user = { id: owner.id, jti: claims.jti || null }; req.owner = owner;
+            await svc.renewSession(res, claims, owner).catch(() => {});
+        }
     } catch (e) { /* session illisible : visiteur */ }
     next();
 }
