@@ -1,0 +1,10 @@
+{
+  "name": "KEWA — agents IA pour WhatsApp",
+  "short_name": "KEWA",
+  "start_url": "/tableau-de-bord",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#0f6b4b",
+  "lang": "fr",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
