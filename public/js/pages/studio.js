@@ -5,7 +5,7 @@ import { pageHead, avatar, tag, PUB, VIS, empty } from '../ui.js';
 export default async function studio(ctx) {
   const data = await api('/api/studio');
   const publish = vocab('feature', 'feature.publish');
-  const shareUrl = (a) => `${location.origin}/marketplace/${a.slug}?share=${a.shareToken}`;
+  const shareUrl = (a) => `${location.origin}/agents/${a.slug}?share=${a.shareToken}`;
   const list = data.agents.length ? stagger(h('div.grid.cards', data.agents.map((a) => h('div.card.agent-card',
     h('div.ac-top', avatar(a.icon), h('div', { style: { flex: '1', 'min-width': '0' } }, link(`/atelier/${a.id}`, { class: 'ac-name', style: { color: 'inherit' } }, a.name), h('div.ac-tag', a.tagline || '')), tag(PUB, a.status)),
     h('p.ac-desc', a.mission || a.description || ''),
@@ -13,7 +13,7 @@ export default async function studio(ctx) {
     h('div.small.faint', `${VIS[a.visibility]} · version ${a.version} · modifié ${ago(a.updatedAt)}`),
     h('div.ac-foot',
       link(`/atelier/${a.id}`, { class: 'btn sm primary' }, icon('edit', 's'), 'Modifier'),
-      link(`/marketplace/${a.slug}${a.visibility === 'shared' && a.shareToken ? `?share=${a.shareToken}` : ''}`, { class: 'btn sm' }, icon('eye', 's'), 'Fiche'),
+      link(`/agents/${a.slug}${a.visibility === 'shared' && a.shareToken ? `?share=${a.shareToken}` : ''}`, { class: 'btn sm' }, icon('eye', 's'), 'Fiche'),
       a.visibility === 'shared' && a.shareToken ? h('button.btn.sm.ghost.icon-only', { 'aria-label': 'Copier le lien de partage', on: { click: () => copy(shareUrl(a)) } }, icon('link', 's')) : null,
       h('button.btn.sm.ghost.icon-only', { 'aria-label': 'Supprimer', style: { 'margin-left': 'auto' }, on: { click: async (e) => {
         if (!(await confirmDialog({ title: `Supprimer « ${a.name} » ?`, message: 'L’agent et son historique de versions seront supprimés. Impossible s’il est encore installé.', confirm: 'Supprimer', danger: true }))) return;

@@ -13,7 +13,7 @@ export default async function knowledgePage() {
     pageHead({ module: 'module.knowledge', lead: `${num(totalK)} connaissance(s) réparties entre ${num(list.length)} agent(s). Chaque agent n’accède qu’à ses propres connaissances.` }),
     h('div.stack.l',
       h('section', h('h2', { style: { 'margin-bottom': '12px' } }, 'Connaissances par agent'),
-        list.length ? stagger(h('div.grid.cards', list.map((i) => link(`/agents/${i.id}?onglet=connaissances`, { class: 'card link', style: { color: 'inherit' } },
+        list.length ? stagger(h('div.grid.cards', list.map((i) => link(`/mes-agents/${i.id}?onglet=connaissances`, { class: 'card link', style: { color: 'inherit' } },
           h('div.row', avatar(i.icon, 's'), h('div', { style: { flex: '1', 'min-width': '0' } }, h('strong', i.name), h('div.small.faint', i.agentName)), tag(INST, i.status)),
           h('div.stat', { style: { 'margin-top': '12px' } }, h('span.v', num(i.knowledgeCount)), h('span.k', 'connaissance(s)')),
           i.knowledgeHint && !i.knowledgeCount ? h('p.small.muted', { style: { 'margin-top': '6px' } }, i.knowledgeHint) : null))))
@@ -26,6 +26,6 @@ export default async function knowledgePage() {
           return h('div.card.tight', h('div.row', h('div.timeline-icon', icon('tool')), h('div', { style: { flex: '1', 'min-width': '0' } }, h('strong', v.label || t.functional), v.label !== t.functional ? h('div.tiny.faint', t.functional) : null)),
             h('p.small.muted', { style: { margin: '8px 0' } }, t.role),
             h('div.tiny.faint', `Permission : ${(ref.permissions[t.permission] || {}).label || t.permission}`),
-            users.length ? h('div.chips', { style: { 'margin-top': '8px' } }, users.map(({ i, enabled }) => link(`/agents/${i.id}?onglet=permissions`, { class: `tag ${enabled ? 'ok' : ''}` }, i.name))) : null);
+            users.length ? h('div.chips', { style: { 'margin-top': '8px' } }, users.map(({ i, enabled }) => link(`/mes-agents/${i.id}?onglet=permissions`, { class: `tag ${enabled ? 'ok' : ''}` }, i.name))) : null);
         }))))));
 }

@@ -12,11 +12,12 @@ const builder = require('./builder');
 const registry = require('./registry');
 const catalog = require('../marketplace/catalog');
 const identity = require('../identity/engine');
+const persona = require('./persona');
 const ai = require('../ai/freemodel');
 const activity = require('../activity');
 const { audit } = require('../core/audit');
 const { wrap, rateLimit, validate } = require('../core/http');
-const { httpErr, cleanText, isUuid } = require('../core/util');
+const { httpErr, cleanText, cleanLine, isUuid } = require('../core/util');
 const { requirePerm } = require('../auth');
 
 const uuidParam = (name) => (req, _res, next) => (isUuid(req.params[name]) ? next() : next(httpErr(404, 'Introuvable.', 'not_found')));
@@ -157,8 +158,8 @@ function studioRoutes() {
         res.send(await builder.design(b.request, { answers: b.answers }));
     }));
     r.post('/identity', rateLimit('ai-identity', 30, 60 * 60 * 1000), wrap(async (req, res) => {
-        const b = validate(req.body, { functional: { type: 'string', required: true, max: 80 }, mission: { type: 'string', required: true, max: 600 }, count: { type: 'int', min: 2, max: 6 } });
-        res.send({ proposals: await identity.alternatives({ scope: 'agent', key: 'draft', functional: b.functional, role: b.mission, count: b.count || 4, withPersonality: true, withVisual: true }) });
+        const b = validate(req.body, { functional: { type: 'string', required: true, max: 80 }, mission: { type: 'string', required: true, max: 600 }, kind: { type: 'string', max: 40 }, count: { type: 'int', min: 2, max: 6 } });
+        res.send({ proposals: await identity.alternatives({ scope: 'agent', key: 'draft', kind: b.kind, functional: b.functional, role: b.mission, count: b.count || 4 }) });
     }));
     r.post('/agents', rateLimit('agent-create', 20, 60 * 60 * 1000), wrap(async (req, res) => {
         const a = await catalog.createCustom(req.user.id, req.body || {}, { limit: settings.limits.maxCustomAgentsPerUser || 15 });
@@ -192,10 +193,11 @@ function studioRoutes() {
         if (!a || String(a.owner_id) !== String(req.user.id)) throw httpErr(404, 'Agent introuvable.', 'not_found');
         const p = (req.body || {}).proposal;
         if (!p || typeof p !== 'object') throw httpErr(400, 'Proposition manquante.', 'validation');
-        const used = await identity.usedNames();
-        const why = identity.checkLabel(p.label, used, { except: a.name });
-        if (why) throw httpErr(400, `Nom refusé : ${why}.`, 'identity_invalid');
-        res.send({ agent: await catalog.applyIdentity(a, { ...p, icon: { glyph: p.glyph || (p.icon || {}).glyph, palette: p.palette || (p.icon || {}).palette } }, req.user.id, 'Nouvelle identité choisie.') });
+        const why = persona.checkFirstName(p.label, await persona.usedFirstNames(), { except: a.name });
+        if (why) throw httpErr(400, `Prénom refusé : ${why}.`, 'identity_invalid');
+        const clean = { label: cleanLine(p.label, 30), tagline: cleanLine(p.tagline, 90), description: cleanText(p.description, 600), personality: p.personality && typeof p.personality === 'object' ? p.personality : {},
+            persona: persona.sanitizePersonaInput({ ...(p.persona || {}), firstName: p.label, originVerified: false }, {}), examples: catalog.sanitizeExamples(p.examples), motion: p.motion, icon: a.icon };
+        res.send({ agent: await catalog.applyIdentity(a, clean, req.user.id, 'Nouvelle identité choisie.') });
     }));
     r.post('/coach', rateLimit('ai-coach', 40, 60 * 60 * 1000), wrap(async (req, res) => {
         const b = validate(req.body, { question: { type: 'string', required: true, min: 2, max: 1500 }, draft: { type: 'object', maxBytes: 12000 } });

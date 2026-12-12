@@ -125,7 +125,7 @@ create table if not exists agents (
   kind text not null,                                        -- plan fonctionnel (sales, booking, custom…)
   category_key text references agent_categories(key) on update cascade on delete set null,
   visibility text not null default 'private',                -- private | shared | public
-  publication_status text not null default 'draft',          -- draft | pending | published | rejected | suspended
+  publication_status text not null default 'draft',          -- draft | proposed | pending | published | rejected | suspended
   name text not null,
   tagline text,
   description text,
@@ -152,6 +152,13 @@ create table if not exists agents (
   published_at timestamptz
 );
 create unique index if not exists agents_slug_unique on agents (slug);
+-- Persona humaine (prénom, spécialité…), avatar procédural et mise en scène enregistrés ; propositions de l'IA.
+alter table agents add column if not exists persona jsonb not null default '{}'::jsonb;
+alter table agents add column if not exists avatar jsonb not null default '{}'::jsonb;
+alter table agents add column if not exists presentation jsonb not null default '{}'::jsonb;
+alter table agents add column if not exists examples jsonb not null default '[]'::jsonb;
+alter table agents add column if not exists origin text not null default 'user';          -- system | user | ai
+alter table agents add column if not exists proposal jsonb;                               -- justification de l'IA, décision humaine
 create index if not exists agents_catalog_idx on agents (publication_status, visibility, category_key);
 create index if not exists agents_owner_idx on agents (owner_id);
 create unique index if not exists agents_share_token on agents (share_token) where share_token is not null;

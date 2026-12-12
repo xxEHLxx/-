@@ -54,6 +54,15 @@ app.use(express.json({ limit: S.maxJsonBody || '256kb' }));
 
 app.get('/api/health', (_req, res) => res.send({ ok: dbReady && authReady, configured: dbReady && authReady, uptime: Math.round(process.uptime()), whatsapp: manager.summary(), ai: { configured: ai.configured(), paused: !!ai.status().paused } }));
 
+// Informations publiques de la marque (pied de page, réseaux configurés).
+app.get('/api/site', (_req, res) => {
+    const B = settings.brand || {};
+    const social = Object.fromEntries(Object.entries(B.social || {}).filter(([, v]) => /^https:\/\//.test(String(v || ''))));
+    const R = settings.retention || {};
+    res.set('Cache-Control', 'public, max-age=300').send({ name: B.name || 'KEWA', legalName: B.legalName || 'KEWA', contactEmail: B.contactEmail || null, country: B.country || 'Gabon', social,
+        retention: { activityDays: R.activityDays, messagesKept: R.conversationMessagesKept, conversationIdleDays: R.conversationIdleDays, recordsClosedDays: R.recordsClosedDays } });
+});
+
 // Sans base ni secret, seule l'interface est servie : l'API répond clairement au lieu d'échouer au hasard.
 if (!dbReady || !authReady) {
     const why = !dbReady ? 'Supabase n’est pas configuré (supabase.url / supabase.serviceKey dans settings.js).' : 'auth.jwtSecret est vide dans settings.js.';
@@ -89,6 +98,12 @@ app.use('/api/ai', auth.requireAuth, require('./plugins/ai/routes').routes());
 app.use('/api/admin', auth.requireAuth, require('./plugins/admin/routes').routes());
 app.use('/api', (_req, res) => res.status(404).send({ error: 'Route inconnue.', code: 'not_found' }));
 
+// Avatars des agents : rendu SVG procédural depuis la fiche enregistrée, mis en cache (mémoire + navigateur).
+const seo = require('./plugins/core/seo');
+app.get('/media/avatars/:id.svg', seo.avatar);
+app.get('/sitemap.xml', seo.sitemap);
+app.get('/robots.txt', seo.robots);
+
 // Interface (application monopage sans étape de compilation).
 const PUBLIC = path.join(__dirname, 'public');
 app.use(express.static(PUBLIC, {
@@ -99,7 +114,8 @@ const indexHtml = path.join(PUBLIC, 'index.html');
 app.get('*', (req, res, next) => {
     if (req.path.includes('.') || req.path.startsWith('/api/')) return next();
     res.set('Cache-Control', 'no-cache');
-    res.sendFile(indexHtml);
+    // Pages publiques des agents : titre, description, aperçus de partage et données structurées côté serveur.
+    seo.page(req, indexHtml).then((html) => res.type('html').send(html)).catch(next);
 });
 app.use((_req, res) => res.status(404).send('Introuvable.'));
 app.use(http.errorHandler);
@@ -119,6 +135,7 @@ async function boot() {
     await auth.svc.syncAdmins().catch((e) => log.warn('Synchronisation des administrateurs :', e.message));
     identity.registerItems('tool', Object.fromEntries(Object.entries(registry.TOOLS).map(([k, t]) => [k, { functional: t.functional, role: t.role }])));
     await catalog.seed().catch((e) => log.error('Catalogue officiel non initialisé :', e.message));
+    await catalog.ensureVisuals().catch((e) => log.warn('Avatars des agents reportés :', e.message));
     runtime.start();
     activity.startCleanup();
     await manager.restoreAll().catch((e) => log.error('Restauration WhatsApp :', e.message));
@@ -127,7 +144,7 @@ async function boot() {
         (async () => {
             await sleep(3000);
             await identity.ensurePlatform().catch((e) => log.warn('Identités de plateforme reportées :', e.message));
-            await catalog.ensureOfficialIdentities().catch((e) => log.warn('Identités des agents reportées :', e.message));
+            await catalog.ensureOfficialPersonas().catch((e) => log.warn('Personas des agents reportées :', e.message));
         })();
     } else if (!ai.configured()) log.warn('Clé FreeModel absente (ai.apiKey) : les agents et le moteur d’identité restent inactifs.');
 }

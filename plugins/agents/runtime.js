@@ -143,7 +143,8 @@ function systemPrompt(snap, inst, { contactName, notes, summary, group, toolName
     const maxChars = (snap.params && snap.params.maxReplyChars) || 900;
     const now = new Intl.DateTimeFormat('fr-FR', { timeZone: settings.server.timezone, dateStyle: 'full', timeStyle: 'short' }).format(new Date());
     const parts = [
-        `Tu es ${inst.name || snap.name}${snap.tagline ? `, ${snap.tagline}` : ''}. Tu es l’assistant WhatsApp de « ${cfg.business_name || cfg.group_name || 'l’activité'} ».`,
+        `Tu es ${inst.name || snap.name}${snap.persona && snap.persona.role ? `, ${snap.persona.role}` : snap.tagline ? `, ${snap.tagline}` : ''}. Tu es l’assistant WhatsApp de « ${cfg.business_name || cfg.group_name || 'l’activité'} ».`,
+        snap.persona && snap.persona.specialty ? `Spécialité : ${snap.persona.specialty}${(snap.persona.skills || []).length ? ` (${snap.persona.skills.join(', ')})` : ''}.` : '',
         snap.mission ? `Mission : ${snap.mission}` : '',
         (p.tone || (p.traits || []).length) ? `Personnalité : ${[p.tone, ...(p.traits || [])].filter(Boolean).join(', ')}.${cfg.tone ? ` Ton demandé : ${cfg.tone}.` : ''}` : (cfg.tone ? `Ton : ${cfg.tone}.` : ''),
         p.signature ? `Signature possible en fin de premier message : ${p.signature}` : '',

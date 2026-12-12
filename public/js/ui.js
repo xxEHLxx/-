@@ -25,8 +25,10 @@ export function tag(map, key, extra) {
   return h('span.tag', { class: kind }, kind === 'ok' && map === CONN ? h('span.dot.live') : null, label, extra || null);
 }
 
-export function avatar(ic = {}, size = '') {
-  return h('div.avatar', { class: `pal-${ic.palette || 'foret'} ${size}` }, icon(ic.glyph || 'spark'));
+// Avatar d'agent : image SVG servie et mise en cache par le serveur ; pictogramme en secours.
+export function avatar(ic = {}, size = '', alt = '') {
+  if (ic && ic.avatar) return h('div.avatar.has-img', { class: size }, h('img', { src: ic.avatar, alt, loading: 'lazy', decoding: 'async', width: 200, height: 200 }));
+  return h('div.avatar', { class: `pal-${(ic && ic.palette) || 'foret'} ${size}` }, icon((ic && ic.glyph) || 'spark'));
 }
 export function stars(r, n) {
   const el = h('span.stars', { 'aria-label': `${(Number(r) || 0).toFixed(1)} sur 5` });
@@ -62,19 +64,26 @@ export const MODULE_ICONS = {
 };
 export const moduleIcon = (m) => MODULE_ICONS[m] || 'spark';
 
-// Carte d'agent de la marketplace.
+// Carte d'agent de la marketplace : portrait, prénom, rôle, compétences, indicateurs réels.
+export const agentHref = (a) => `/agents/${a.slug}`;
 export function agentCard(a, { onFav } = {}) {
   const cat = a.category ? vocab('category', a.category) : null;
+  const p = a.persona || {};
   const fav = onFav ? h('button.btn.ghost.sm.icon-only.fav-btn', { 'aria-pressed': a.favorite ? 'true' : 'false', 'aria-label': a.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
     on: { click: async (e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); try { await onFav(a, on); } catch (x) { b.setAttribute('aria-pressed', String(!on)); } } } }, icon('heart')) : null;
-  return link(`/marketplace/${a.slug}`, { class: 'card link agent-card' },
-    h('div.ac-top', avatar(a.icon), h('div', { style: { 'min-width': '0', flex: '1' } }, h('div.ac-name', a.name), h('div.ac-tag', a.tagline || '')), fav),
-    h('p.ac-desc', a.description || ''),
-    h('div.ac-foot',
-      a.official ? h('span.tag.brand', icon('shield-check', 's'), 'Officiel') : h('span.tag', 'Communauté'),
-      cat ? h('span.nowrap', cat.label) : null,
-      h('span', { style: { 'margin-left': 'auto' } }, a.ratings ? h('span.row', { style: { gap: '4px' } }, icon('star', 's fill'), `${a.rating.toFixed(1)}`) : null),
-      h('span.nowrap', `${num(a.installs)} inst.`)));
+  const img = a.icon && a.icon.avatar ? h('img', { src: a.icon.avatar, alt: '', loading: 'lazy', decoding: 'async', width: 400, height: 400 }) : h('div.ac-fallback', avatar(a.icon, 'xl'));
+  return link(agentHref(a), { class: 'card link agent-card', 'aria-label': `${a.name}${p.role ? `, ${p.role}` : ''}` },
+    h('div.ac-visual', img,
+      a.official ? h('span.tag.brand.ac-status', icon('shield-check', 's'), 'Officiel') : h('span.tag.ac-status', 'Communauté'), fav),
+    h('div.ac-body',
+      h('div', h('div.ac-name', a.name), h('div.ac-tag', p.role || a.tagline || '')),
+      h('p.ac-desc', a.description || ''),
+      p.skills && p.skills.length ? h('div.ac-skills', p.skills.slice(0, 3).map((s) => h('span', s))) : null,
+      h('div.ac-foot',
+        cat ? h('span.nowrap', { title: cat.label }, cat.functional || cat.label) : null,
+        h('span.spacer'),
+        a.ratings ? h('span.row.tight', icon('star', 's fill'), `${Number(a.rating).toFixed(1)}`) : null,
+        h('span.nowrap', `${num(a.installs)} adoption${a.installs > 1 ? 's' : ''}`))));
 }
 
 // ---------- Champs de formulaire ----------

@@ -10,13 +10,16 @@ const identity = require('../identity/engine');
 const { CATEGORIES } = require('../identity/vocabulary');
 const registry = require('../agents/registry');
 const ai = require('../ai/freemodel');
+const persona = require('../agents/persona');
 const { log, httpErr, TTLCache, safeSearch, slugify, cleanText, cleanLine, nowIso, keyedLock, nameKey, escapeLike } = require('../core/util');
 
 const listCache = new TTLCache(30000, 200);
 const agentCache = new TTLCache(60000, 500);
 const versionCache = new TTLCache(10 * 60000, 1000);
 const lock = keyedLock();
-const PUBLIC_FIELDS = 'id,slug,owner_id,kind,category_key,visibility,publication_status,name,tagline,description,icon,version,installs_count,rating_avg,rating_count,created_at,published_at,updated_at';
+const PUBLIC_FIELDS = 'id,slug,owner_id,kind,category_key,visibility,publication_status,name,tagline,description,icon,persona,avatar,presentation,version,installs_count,rating_avg,rating_count,created_at,published_at,updated_at';
+const avatarUrl = (a) => { const v = persona.avatarVersion(a && a.avatar); return v ? `/media/avatars/${a.id}.svg?v=${v}` : null; };
+const iconOf = (a) => ({ ...(a.icon || {}), avatar: avatarUrl(a) });
 
 function invalidate() { listCache.clear(); agentCache.clear(); }
 
@@ -26,7 +29,7 @@ function snapshotOf(a) {
         kind: a.kind, category_key: a.category_key, name: a.name, tagline: a.tagline, description: a.description, mission: a.mission,
         personality: a.personality || {}, capabilities: a.capabilities || [], tools: a.tools || [], permissions: a.permissions || [],
         model: a.model || null, params: a.params || {}, limits: a.limits || {}, instructions: a.instructions || '',
-        knowledge_hint: a.knowledge_hint || null, config_schema: a.config_schema || [], icon: a.icon || {}
+        knowledge_hint: a.knowledge_hint || null, config_schema: a.config_schema || [], icon: a.icon || {}, persona: a.persona || {}
     };
 }
 const bumpVersion = (v, part = 'minor') => {
@@ -61,8 +64,9 @@ async function seed() {
                 name: bp.functional, tagline: null, description: bp.role, mission: bp.role, personality: {}, capabilities: bp.capabilities,
                 tools: bp.tools, permissions: bp.permissions, params: {}, limits: { ...(bp.limits || {}), ...(bp.limitations ? { notes: bp.limitations } : {}) },
                 instructions: bp.instructions, knowledge_hint: bp.knowledgeHint, config_schema: bp.config, icon: { glyph: (CATEGORIES[bp.category] || {}).icon || 'spark', palette: 'foret' },
-                version: '1.0.0', published_at: nowIso()
+                version: '1.0.0', published_at: nowIso(), origin: 'system'
             };
+            Object.assign(row, await persona.visualsFor({ ...row, id: row.slug }));
             try {
                 const a = await db.run(db.from('agents').insert(row).select().single(), 'agents.seed');
                 await addVersion(a, 'Version initiale.', null);
@@ -74,44 +78,75 @@ async function seed() {
     });
 }
 
-// Les agents officiels reçoivent leur identité de l'IA (une fois, puis conservée).
-async function ensureOfficialIdentities() {
+// Les agents officiels reçoivent leur persona de l'IA (prénom, spécialité, ton…), une fois, puis conservée.
+async function ensureOfficialPersonas() {
     if (!ai.configured()) return 0;
-    return lock('official-identities', async () => {
-        const agents = await db.run(db.from('agents').select('*').is('owner_id', null), 'agents.official.all');
-        const ids = await db.run(db.from('identities').select('key').eq('scope', 'agent').is('owner_id', null), 'identities.agents');
-        const named = new Set((ids || []).map((r) => r.key));
-        const todo = (agents || []).filter((a) => !named.has(`agent:${a.id}`));
+    return lock('official-personas', async () => {
+        const agents = await db.run(db.from('agents').select('*').is('owner_id', null).neq('publication_status', 'proposed'), 'agents.official.all');
+        const todo = (agents || []).filter((a) => !(a.persona && a.persona.firstName));
         let done = 0;
-        for (let i = 0; i < todo.length; i += 5) {
-            const batch = todo.slice(i, i + 5);
+        for (let i = 0; i < todo.length; i += 4) {
+            const batch = todo.slice(i, i + 4);
             try {
-                const res = await identity.generate(batch.map((a) => ({ key: a.id, functional: registry.blueprint(a.kind).functional, role: a.mission || a.description, context: `capacités : ${(a.capabilities || []).join(', ')}` })), { kind: 'agent IA de la marketplace', withPersonality: true, withVisual: true });
+                const res = await persona.propose(batch.map((a) => ({ key: a.id, kind: a.kind, functional: registry.blueprint(a.kind).functional, role: a.mission || a.description, capabilities: a.capabilities })));
                 for (const a of batch) {
                     const p = res.get(a.id);
                     if (!p) continue;
-                    await applyIdentity(a, p, null, 'Identité conçue par le moteur d’identité KEWA.');
+                    await applyIdentity(a, p, null, 'Persona conçue par l’IA de KEWA.', { renameSlug: true });
                     done++;
                 }
-            } catch (e) { log.warn('Identités des agents officiels reportées :', e.message); break; }
+            } catch (e) { log.warn('Personas des agents officiels reportées :', e.message); break; }
         }
-        if (done) log.info(`Moteur d’identité : ${done} agent(s) officiel(s) nommé(s).`);
+        if (done) log.info(`IA de KEWA : ${done} agent(s) officiel(s) ont reçu leur persona.`);
         return done;
     });
 }
+// Avatars et mises en scène manquants (procéduraux, sans IA) : calculés une fois puis enregistrés.
+async function ensureVisuals() {
+    return lock('visuals', async () => {
+        const rows = await db.run(db.from('agents').select('id,slug,kind,avatar,presentation,personality').limit(2000), 'agents.visuals');
+        const existing = (rows || []).map((r) => r.avatar).filter((a) => a && a.seed);
+        let n = 0;
+        for (const a of rows || []) {
+            if (a.avatar && a.avatar.seed && a.presentation && a.presentation.layout) continue;
+            const v = await persona.visualsFor(a, { existing });
+            const patch = {};
+            if (!(a.avatar && a.avatar.seed)) { patch.avatar = v.avatar; existing.push(v.avatar); }
+            if (!(a.presentation && a.presentation.layout)) patch.presentation = v.presentation;
+            await db.run(db.from('agents').update(patch).eq('id', a.id), 'agents.visuals.save');
+            n++;
+        }
+        if (n) { invalidate(); log.info(`Avatars et mises en scène créés pour ${n} agent(s).`); }
+        return n;
+    });
+}
+async function slugFor(name, exceptId) {
+    const base = slugify(name) || 'agent';
+    for (let i = 1; i < 30; i++) {
+        const slug = i === 1 ? base : `${base}-${i}`;
+        const hit = await db.run(db.from('agents').select('id').eq('slug', slug).maybeSingle(), 'agents.slugfor');
+        if (!hit || String(hit.id) === String(exceptId)) return slug;
+    }
+    return `${base}-${crypto.randomBytes(3).toString('hex')}`;
+}
 
 // Enregistre une identité d'agent (nom, accroche, personnalité, visuel) et crée une nouvelle version.
-async function applyIdentity(agent, p, actorId, changelog) {
+async function applyIdentity(agent, p, actorId, changelog, { renameSlug = false } = {}) {
     const patch = {
         name: p.label, tagline: p.tagline || agent.tagline, description: p.description || agent.description,
         personality: { ...(agent.personality || {}), ...(p.personality || {}) },
         icon: { glyph: (p.icon && p.icon.glyph) || (agent.icon || {}).glyph || 'spark', palette: (p.icon && p.icon.palette) || (agent.icon || {}).palette || 'foret' },
         updated_at: nowIso()
     };
+    if (p.persona) patch.persona = { ...(agent.persona || {}), ...p.persona, source: 'ai', generatedAt: nowIso() };
+    if (p.examples && p.examples.length) patch.examples = p.examples;
+    if (p.motion || !(agent.presentation && agent.presentation.layout)) patch.presentation = persona.normalizeScene({ ...(agent.presentation && agent.presentation.layout ? agent.presentation : (await persona.visualsFor(agent)).presentation), ...(p.motion ? { motion: p.motion } : {}) });
+    if (!(agent.avatar && agent.avatar.seed)) patch.avatar = (await persona.visualsFor(agent)).avatar;
+    if (renameSlug) patch.slug = await slugFor(p.label, agent.id);
     const isFirst = !(await identity.get('agent', `agent:${agent.id}`, null).catch(() => null));
     if (!isFirst || agent.owner_id) patch.version = bumpVersion(agent.version, 'patch');
     const updated = await db.run(db.from('agents').update(patch).eq('id', agent.id).select().single(), 'agents.identity');
-    await identity.save('agent', `agent:${agent.id}`, p, { ownerId: null, source: 'ai' });
+    await identity.save('agent', `agent:${agent.id}`, { ...p, origin: p.persona ? null : p.origin }, { ownerId: null, source: 'ai' }).catch(() => {});
     if (patch.version) await addVersion(updated, changelog || 'Nouvelle identité.', actorId);
     else await db.run(db.from('agent_versions').update({ snapshot: snapshotOf(updated) }).eq('agent_id', agent.id).eq('version', updated.version), 'versions.refresh');
     versionCache.clear();
@@ -159,7 +194,8 @@ async function list({ q, category, sort = 'popular', page = 1, size = 18, ids } 
 function card(a) {
     return {
         id: a.id, slug: a.slug, name: a.name, tagline: a.tagline || '', description: cleanText(a.description, 220), kind: a.kind,
-        category: a.category_key, icon: a.icon || {}, version: a.version, official: !a.owner_id, installs: a.installs_count || 0,
+        category: a.category_key, icon: iconOf(a), avatar: avatarUrl(a), avatarSpec: a.avatar && a.avatar.seed ? persona.normalizeAvatar(a.avatar) : null, persona: persona.publicPersona(a.persona), scene: a.presentation && a.presentation.layout ? persona.normalizeScene(a.presentation) : null,
+        version: a.version, official: !a.owner_id, installs: a.installs_count || 0,
         rating: Number(a.rating_avg) || 0, ratings: a.rating_count || 0, publishedAt: a.published_at
     };
 }
@@ -197,7 +233,9 @@ async function detail(a, viewerId, { moderator = false } = {}) {
         model: a.model || null, params: a.params || {}, limits: a.limits || {}, limitations: (a.limits && a.limits.notes) || [],
         mode: bp.mode, setup: bp.setup, groups: !!bp.groups, configFields: (a.config_schema || []).length, knowledgeHint: a.knowledge_hint,
         status: a.publication_status, visibility: a.visibility, versions: versions || [], author,
-        identity: ident ? { origin: ident.origin, originType: ident.origin_type, rationale: ident.rationale, previousLabel: ident.previous_label } : null,
+        identity: ident && !(a.persona && a.persona.firstName) ? { origin: ident.origin, originType: ident.origin_type, rationale: ident.rationale, previousLabel: ident.previous_label } : null,
+        examples: Array.isArray(a.examples) ? a.examples.slice(0, 3) : [], avatarSpec: a.avatar && a.avatar.seed ? persona.normalizeAvatar(a.avatar) : null,
+        personaFull: moderator || (viewerId && String(a.owner_id) === String(viewerId)) ? a.persona || {} : undefined,
         reviews: (reviews || []).map((r) => ({ rating: r.rating, comment: r.comment, at: r.updated_at, author: nameOf[r.owner_id] || 'Membre KEWA', authorId: moderator ? r.owner_id : undefined, mine: viewerId && String(r.owner_id) === String(viewerId) })),
         favorite: !!fav, installed: (mine || []).map((m) => ({ id: m.id, status: m.status, version: m.agent_version })),
         isOwner: !!(viewerId && a.owner_id && String(a.owner_id) === String(viewerId))
@@ -273,6 +311,9 @@ function sanitizeAgentInput(b, { kindFallback = 'custom' } = {}) {
     if (b.knowledgeHint !== undefined) out.knowledge_hint = cleanLine(b.knowledgeHint, 200);
     return out;
 }
+function sanitizeExamples(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 3).map((e) => ({ client: cleanText(e && e.client, 220), agent: cleanText(e && e.agent, 420) })).filter((e) => e.client && e.agent);
+}
 function configSchemaFor(kind, extra) {
     const base = registry.blueprint(kind).config || [];
     const fields = [...base];
@@ -283,15 +324,7 @@ function configSchemaFor(kind, extra) {
     }
     return fields;
 }
-async function uniqueSlug(name) {
-    const base = slugify(name) || 'agent';
-    for (let i = 0; i < 6; i++) {
-        const slug = `${base}-${crypto.randomBytes(3).toString('hex')}`;
-        const hit = await db.run(db.from('agents').select('id').eq('slug', slug).maybeSingle(), 'agents.slugcheck');
-        if (!hit) return slug;
-    }
-    throw httpErr(500, 'Identifiant indisponible, réessayez.');
-}
+const uniqueSlug = (name) => slugFor(name);
 async function createCustom(ownerId, body, { limit }) {
     const { count } = await db.run(db.from('agents').select('id', { count: 'exact', head: true }).eq('owner_id', ownerId), 'agents.count');
     if ((count || 0) >= limit) throw httpErr(409, `Limite de ${limit} agents personnalisés atteinte.`, 'limit');
@@ -305,8 +338,11 @@ async function createCustom(ownerId, body, { limit }) {
         mission: a.mission, personality: a.personality || {}, capabilities: a.capabilities || [], tools: a.tools || [],
         permissions: a.permissions || registry.permissionsForTools(a.tools || []), model: a.model || null, params: a.params || {},
         limits: a.limits || { dailyReplies: 300 }, instructions: a.instructions || '', knowledge_hint: a.knowledge_hint || null,
-        config_schema: configSchemaFor(kind, body.extraFields), icon: a.icon || { glyph: 'spark', palette: 'foret' }, version: '1.0.0'
+        config_schema: configSchemaFor(kind, body.extraFields), icon: a.icon || { glyph: 'spark', palette: 'foret' }, version: '1.0.0',
+        persona: body.persona ? persona.sanitizePersonaInput(body.persona, { firstName: a.name }) : { firstName: a.name }, examples: sanitizeExamples(body.examples), origin: 'user'
     };
+    Object.assign(row, await persona.visualsFor({ ...row, id: row.slug }));
+    if (body.motion) row.presentation = persona.normalizeScene({ ...row.presentation, motion: body.motion });
     const created = await db.run(db.from('agents').insert(row).select().single(), 'agents.create');
     await addVersion(created, 'Création.', ownerId);
     if (body.identity && typeof body.identity === 'object') {
@@ -325,6 +361,8 @@ async function updateCustom(ownerId, agentId, body, { changelog, bump = 'minor' 
         if (used.has(nameKey(a.name))) throw httpErr(409, 'Ce nom est déjà utilisé dans la marketplace.', 'name_taken');
     }
     if (body.extraFields !== undefined) a.config_schema = configSchemaFor(a.kind || cur.kind, body.extraFields);
+    if (body.persona !== undefined || a.name) a.persona = persona.sanitizePersonaInput({ ...(body.persona || {}), ...(a.name ? { firstName: a.name } : {}) }, { ...(cur.persona || {}), originVerified: false });
+    if (body.examples !== undefined) a.examples = sanitizeExamples(body.examples);
     a.version = bumpVersion(cur.version, bump);
     a.updated_at = nowIso();
     // Une modification d'un agent publié repasse en modération.
@@ -395,7 +433,7 @@ async function moderate(agentId, decision, note) {
 }
 
 module.exports = {
-    seed, ensureOfficialIdentities, applyIdentity, snapshotOf, versionSnapshot, addVersion, bumpVersion,
+    seed, ensureOfficialPersonas, ensureVisuals, applyIdentity, slugFor, sanitizeExamples, avatarUrl, iconOf, snapshotOf, versionSnapshot, addVersion, bumpVersion,
     getById, getBySlug, canView, list, card, categories, detail, toggleFavorite, favoriteIds, review, deleteReview,
     sanitizeAgentInput, createCustom, updateCustom, removeCustom, mine, setVisibility, moderationQueue, moderate, invalidate
 };

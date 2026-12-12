@@ -2,6 +2,9 @@
 import { h, icon, link, api, go, busy, toastError, store, fill } from '../core.js';
 import { field, input, seg } from '../ui.js';
 import { refreshSession } from '../main.js';
+import { logoNode } from '../site.js';
+import { liveAvatar } from '../stage.js';
+import { SLOGAN, SIGNATURE } from '../brand.js';
 
 const KEY = 'kewa-pending-auth';
 const TEXT = {
@@ -108,10 +111,13 @@ export default async function auth(ctx) {
   const saved = (() => { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })();
   if (saved && saved.mode === mode && saved.expiresAt > Date.now()) waiting(saved); else form();
 
+  // Quelques agents réellement publiés accueillent le visiteur (aucun visage inventé pour l'occasion).
+  const faces = h('div.auth-avatars', { 'aria-hidden': 'true' });
+  api('/api/marketplace?size=6&sort=popular').then((r) => (r.items || []).slice(0, 4).forEach((a, i) => { const f = h('div', liveAvatar(a, { animated: i === 0 })); f.style.setProperty('--i', i); faces.appendChild(f); })).catch(() => {});
   return h('div.auth-wrap',
     h('aside.auth-side',
-      link('/', { class: 'brand' }, h('span.brand-mark', icon('leaf')), h('span', h('div.brand-name', 'KEWA'), h('div.brand-sub', 'Agents IA pour WhatsApp'))),
-      h('blockquote', 'Vos agents travaillent sur WhatsApp ; vous gardez la main depuis le web.'),
-      h('p.small', { style: { opacity: '.75' } }, 'Aucune commande WhatsApp à retenir. Chaque action se fait ici.')),
+      link('/', { class: 'logo', 'aria-label': 'KEWA — accueil' }, logoNode({ variant: 'horizontal', tone: 'light' })),
+      h('div.as-hide-m', h('h2', SLOGAN), h('p', 'Vos agents travaillent sur WhatsApp ; vous gardez la main depuis le web. Aucune commande à retenir.'), faces),
+      h('p.small.as-hide-m', { style: { opacity: '.7' } }, SIGNATURE)),
     h('main.auth-main', card));
 }

@@ -22,11 +22,11 @@ export default async function installation(ctx) {
     else actions.push(h('button.btn.primary', { on: { click: (e) => setStatus(e.currentTarget, 'active') } }, icon('play', 's'), 'Activer'));
     actions.push(h('button.btn.ghost', { on: { click: uninstall } }, icon('trash', 's'), 'Désinstaller'));
     fill(head, 
-      pageHead({ title: inst.name, back: { href: '/agents', label: vocab('module', 'module.workspace').label }, actions }),
+      pageHead({ title: inst.name, back: { href: '/mes-agents', label: vocab('module', 'module.workspace').label }, actions }),
       h('div.row', { style: { 'margin-top': '-12px', 'margin-bottom': '18px' } }, avatar(inst.icon, 's'), tag(INST, inst.status),
         h('span.small.muted', inst.name !== inst.agentName ? `${inst.agentName} · ` : '', `version ${inst.version}`),
         inst.connection ? h('span.small.muted.row', { style: { gap: '4px' } }, icon('phone', 's'), phone(inst.connection)) : h('span.tag.warn', 'Aucun numéro'),
-        inst.agentSlug ? link(`/marketplace/${inst.agentSlug}`, { class: 'small' }, 'Fiche marketplace') : null),
+        inst.agentSlug ? link(`/agents/${inst.agentSlug}`, { class: 'small' }, 'Fiche marketplace') : null),
       inst.agentSuspended ? h('div.notice.err', { style: { 'margin-bottom': '16px' } }, icon('alert'), h('div', 'Cet agent a été suspendu par la modération : il ne répond plus. Vous pouvez le désinstaller.')) : null);
   }
   async function setStatus(btn, status) {
@@ -37,14 +37,14 @@ export default async function installation(ctx) {
   }
   async function uninstall() {
     if (!(await confirmDialog({ title: 'Désinstaller cet agent ?', message: 'Sa configuration, ses connaissances et ses conversations seront supprimées. Les données déjà produites (commandes, réservations…) liées à cette installation seront aussi effacées.', confirm: 'Désinstaller', danger: true }))) return;
-    try { await api(`/api/installations/${id}`, { method: 'DELETE' }); toast('Agent désinstallé.', 'ok'); go('/agents'); } catch (e) { toastError(e); }
+    try { await api(`/api/installations/${id}`, { method: 'DELETE' }); toast('Agent désinstallé.', 'ok'); go('/mes-agents'); } catch (e) { toastError(e); }
   }
 
   const panels = { apercu: overview, reglages: settings, numero: scope, permissions, connaissances: knowledge, essai: playground, donnees: data, modele: model };
   let panelCleanup = null;
   async function show(k) {
     current = k;
-    history.replaceState({}, '', `/agents/${id}${k === 'apercu' ? '' : `?onglet=${k}`}`);
+    history.replaceState({}, '', `/mes-agents/${id}${k === 'apercu' ? '' : `?onglet=${k}`}`);
     if (panelCleanup) { panelCleanup(); panelCleanup = null; }
     fill(body, h('div.skeleton', { style: { height: '220px' } }));
     try { const el = await panels[k]((fn) => { panelCleanup = fn; }); if (current === k) fill(body, el); }

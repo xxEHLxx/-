@@ -35,7 +35,7 @@ export default async function space(ctx) {
     ws.origin ? h('div.card', { style: { 'margin-bottom': '20px' } }, h('div.row', h('div.avatar.pal-okoume', icon('compass')), h('div', h('div.origin', ws.origin), ws.rationale ? h('p.small.muted', { style: { 'margin-top': '6px' } }, ws.rationale) : null)),
       ws.previousLabel ? h('p.tiny.faint', { style: { 'margin-top': '8px' } }, `Anciennement « ${ws.previousLabel} »`) : null) : null,
     stagger(h('div.grid.cols-4', { style: { 'margin-bottom': '24px' } },
-      tile('/agents', 'bot', 'Agents installés', `${active} actif(s) / ${inst.length}`),
+      tile('/mes-agents', 'bot', 'Agents installés', `${active} actif(s) / ${inst.length}`),
       tile('/whatsapp', 'phone', 'Numéros', `${online} en ligne / ${conns.length}`),
       tile('/atelier', 'wand', 'Mes créations', num(mine.length)),
       tile('/marketplace?favoris=1', 'heart', 'Favoris', num(favs.length)))),

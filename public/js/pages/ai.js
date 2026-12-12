@@ -38,7 +38,7 @@ export default async function aiPage(ctx) {
     : m.error ? errorBox(new Error(m.error), () => ctx.rerender()) : empty({ icon: 'cpu', title: 'Aucun modèle', text: m.configured ? 'FreeModel n’a renvoyé aucun modèle pour cette clé.' : 'Configurez la clé FreeModel pour voir les modèles.' });
 
   const perAgent = h('div.card', h('h2', { style: { 'margin-bottom': '12px' } }, 'Modèle par agent'),
-    inst.length ? h('div.list', inst.map((i) => h('div.list-item', h('div.li-main', h('div.li-title', i.name), h('div.li-meta', i.model ? name(i.model) : 'Modèle par défaut')), link(`/agents/${i.id}?onglet=modele`, { class: 'btn sm' }, 'Changer'))))
+    inst.length ? h('div.list', inst.map((i) => h('div.list-item', h('div.li-main', h('div.li-title', i.name), h('div.li-meta', i.model ? name(i.model) : 'Modèle par défaut')), link(`/mes-agents/${i.id}?onglet=modele`, { class: 'btn sm' }, 'Changer'))))
       : h('p.muted.small', 'Installez un agent pour lui choisir un modèle.'));
 
   return h('div',

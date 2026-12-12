@@ -71,7 +71,7 @@ async function design(request, { answers } = {}) {
     });
     const draft = normalizeDraft(data);
     let ident = null;
-    try { ident = await identity.agentIdentity({ functional: draft.functional, role: draft.mission, context: `capacités : ${draft.capabilities.join(', ')}` }); }
+    try { ident = await identity.agentIdentity({ kind: draft.kind, functional: draft.functional, role: draft.mission, capabilities: draft.capabilities }); }
     catch (e) { ident = null; }
     return { draft, identity: ident };
 }

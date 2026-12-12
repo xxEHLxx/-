@@ -1,5 +1,6 @@
 // Page ouverte depuis le lien d'un e-mail : la décision est toujours confirmée par un clic (protège des robots qui ouvrent les liens).
 import { h, icon, link, api, busy, fill, add } from '../core.js';
+import { logoNode } from '../site.js';
 
 const KIND = { login: 'une connexion', reset: 'une récupération d’accès', email_change: 'un changement d’adresse e-mail' };
 
@@ -7,7 +8,7 @@ export default async function approve(ctx) {
   const token = ctx.query.get('t') || '';
   const suggested = ctx.query.get('a') === 'deny' ? 'deny' : 'accept';
   const box = h('div.stack');
-  const card = h('div.card.auth-card', { style: { 'max-width': '460px' } }, h('div.row', h('span.brand-mark', icon('leaf')), h('strong', 'KEWA')), h('div', { style: { height: '12px' } }), box);
+  const card = h('div.card.auth-card', { style: { 'max-width': '460px' } }, h('div.approve-logo', logoNode({ variant: 'horizontal' })), h('div', { style: { height: '12px' } }), box);
   const decide = (action, btn) => busy(btn, async () => {
     const r = await api('/auth/email/decision', { method: 'POST', body: { token, action } });
     const ok = r.result === 'approved' || r.result === 'step';

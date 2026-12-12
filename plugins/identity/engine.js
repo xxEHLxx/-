@@ -206,8 +206,9 @@ async function ensurePlatform() {
 }
 
 // Alternatives à la demande (non enregistrées).
-async function alternatives({ scope, key, functional, role, context, count = 4, withPersonality = false, withVisual = false }) {
+async function alternatives({ scope, key, functional, role, context, count = 4, withPersonality = false, withVisual = false, kind }) {
     const n = Math.max(2, Math.min(6, count));
+    if (scope === 'agent') return require('../agents/persona').alternatives({ kind, functional, role, capabilities: context ? [context] : [], count: n });
     const items = Array.from({ length: n }, (_, i) => ({ key: `${key}#${i + 1}`, functional, role, context }));
     const res = await generate(items, { kind: scope === 'agent' ? 'variante de nom d’agent' : `variante de nom (${scope})`, withPersonality, withVisual });
     return [...res.values()];
@@ -280,12 +281,10 @@ async function proposeCategories(existing, agentsSummary) {
 }
 
 // Identité complète d'un agent (nom, accroche, description, personnalité, visuel).
-async function agentIdentity({ functional, role, context, avoid = [] }) {
-    const res = await generate([{ key: 'agent', functional, role, context }], { kind: 'agent IA', withPersonality: true, withVisual: true, avoid });
-    const p = res.get('agent');
-    if (!p) throw httpErr(502, 'L’IA n’a pas pu proposer de nom unique pour cet agent. Réessayez.', 'identity_failed');
-    if (!p.icon.glyph) p.icon.glyph = 'spark';
-    if (!p.icon.palette) p.icon.palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+// Les agents reçoivent un prénom humain (moteur de personas) et non un nom de lieu.
+async function agentIdentity({ functional, role, context, kind, capabilities, avoid = [] }) {
+    const p = await require('../agents/persona').forAgent({ kind, functional, role, capabilities: capabilities || (context ? [context] : []) }, { avoid });
+    p.icon = { glyph: 'spark', palette: PALETTES[Math.floor(Math.random() * PALETTES.length)] };
     return p;
 }
 

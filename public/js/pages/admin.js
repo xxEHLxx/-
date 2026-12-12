@@ -1,11 +1,14 @@
 // Administration : chaque onglet n'apparaît qu'avec la permission correspondante (vérifiée aussi côté serveur).
 import { h, icon, link, api, busy, modal, toast, toastError, confirmDialog, can, store, num, ago, dateTime, debounce, fill, add, clear } from '../core.js';
+import { agentsPanel } from './admin-agents.js';
 import { pageHead, tabs, field, input, textarea, select, toggle, seg, avatar, tag, PUB, empty, errorBox } from '../ui.js';
 
 const SCOPE_LABEL = { module: 'Modules', feature: 'Fonctionnalités', category: 'Catégories', tool: 'Outils' };
 
 export default async function admin(ctx) {
   const defs = [
+    can('agents.curate') && ['propositions', 'Propositions IA', 'sparkles'],
+    can('agents.curate') && ['agents', 'Agents', 'bot'],
     can('marketplace.moderate') && ['moderation', 'Modération', 'shield'],
     can('users.manage') && ['comptes', 'Comptes', 'users'],
     can('identity.manage') && ['vocabulaire', 'Vocabulaire', 'globe'],
@@ -22,7 +25,7 @@ export default async function admin(ctx) {
     return h('div.stack', items.map((a) => {
       const note = textarea({ rows: 2, maxlength: 500, placeholder: 'Message à l’auteur (obligatoire pour refuser ou suspendre)' });
       const decide = (decision) => (e) => busy(e.currentTarget, async () => { await api(`/api/admin/moderation/${a.id}`, { method: 'POST', body: { decision, note: note.value || undefined } }); toast('Décision enregistrée.', 'ok'); show('moderation'); });
-      return h('div.card', h('div.row.top', avatar(a.icon), h('div', { style: { flex: '1', 'min-width': '0' } }, h('h3', a.name), h('div.small.muted', `${a.tagline || ''} · par ${a.author} · ${ago(a.updatedAt)}`)), link(`/marketplace/${a.slug}`, { class: 'btn sm' }, 'Fiche')),
+      return h('div.card', h('div.row.top', avatar(a.icon), h('div', { style: { flex: '1', 'min-width': '0' } }, h('h3', a.name), h('div.small.muted', `${a.tagline || ''} · par ${a.author} · ${ago(a.updatedAt)}`)), link(`/agents/${a.slug}`, { class: 'btn sm' }, 'Fiche')),
         h('dl.kv.small', { style: { margin: '12px 0' } }, h('dt', 'Mission'), h('dd', a.mission || '—'), h('dt', 'Description'), h('dd', a.description || '—'),
           h('dt', 'Outils'), h('dd', (a.tools || []).join(', ') || '—'), h('dt', 'Permissions'), h('dd', (a.permissions || []).join(', ')),
           h('dt', 'Consignes'), h('dd', h('div.small', { style: { 'white-space': 'pre-wrap', 'max-height': '160px', overflow: 'auto' } }, a.instructions || '—'))),
@@ -142,7 +145,7 @@ export default async function admin(ctx) {
     return h('div', h('div.table-wrap', h('table.table', h('thead', h('tr', h('th', 'Date'), h('th', 'Acteur'), h('th', 'Action'), h('th', 'Cible'), h('th', 'Détails'), h('th', 'IP'))), listEl)), more);
   }
 
-  const panels = { moderation, comptes: accounts, vocabulaire: vocabulary, plateforme: platform, audit };
+  const panels = { propositions: () => agentsPanel({ proposals: true }), agents: () => agentsPanel(), moderation, comptes: accounts, vocabulaire: vocabulary, plateforme: platform, audit };
   async function show(k) {
     current = k;
     history.replaceState({}, '', `/admin?onglet=${k}`);
@@ -150,5 +153,5 @@ export default async function admin(ctx) {
     try { fill(body, await panels[k]()); } catch (e) { fill(body, errorBox(e, () => show(k))); }
   }
   show(current);
-  return h('div', pageHead({ module: 'module.admin' }), tabs(defs, current, show), body);
+  return h('div', pageHead({ title: 'Administration', lead: 'Agents, propositions de l’IA, modération, comptes, vocabulaire, plateforme et journal : chaque décision est tracée.' }), tabs(defs, current, show), body);
 }

@@ -1,6 +1,6 @@
 // Marketplace : recherche, catégories, tri, favoris, pagination.
 import { h, icon, link, api, store, go, debounce, num, stagger, toastError, fill } from '../core.js';
-import { pageHead, agentCard, skeleton, empty, errorBox, seg } from '../ui.js';
+import { agentCard, skeleton, empty, errorBox, seg } from '../ui.js';
 
 const SORTS = [['popular', 'Populaires'], ['rating', 'Mieux notés'], ['recent', 'Récents'], ['name', 'A → Z']];
 
@@ -35,7 +35,7 @@ export default async function marketplace(ctx) {
     let r;
     try { r = await api(`/api/marketplace?${p}`, { signal: ctrl.signal }); }
     catch (e) { if (e.name === 'AbortError') return; fill(results, errorBox(e, () => load())); return; }
-    countEl.textContent = `${num(r.total)} agent(s)`;
+    countEl.textContent = `${num(r.total)} résultat${r.total > 1 ? 's' : ''}`;
     const cards = r.items.map((a) => agentCard(a, { onFav: fav }));
     if (!append) {
       fill(results, r.items.length ? stagger(h('div.grid.cards', cards))
@@ -46,19 +46,26 @@ export default async function marketplace(ctx) {
 
   const search = h('input.input', { type: 'search', value: state.q, placeholder: 'Vente, rendez-vous, groupes, service client…', 'aria-label': 'Rechercher', on: { input: debounce((e) => { state.q = e.target.value.trim(); load(); }, 300) } });
   const chips = h('div.chips', { role: 'group', 'aria-label': 'Catégories' });
-  const chip = (key, label, count) => h('button.chip', { type: 'button', 'aria-pressed': String(state.category === key), title: label, dataset: { k: key },
-    on: { click: () => { state.category = key; for (const c of chips.children) c.setAttribute('aria-pressed', String(c.dataset.k === key)); load(); } } }, label, count !== undefined ? h('span.faint', num(count)) : null);
-  chips.appendChild(chip('', 'Toutes'));
-  for (const c of cats) chips.appendChild(chip(c.key, c.label || c.functional, c.count));
+  const chip = (key, label, count, ic) => h('button.chip', { type: 'button', 'aria-pressed': String(state.category === key), title: (cats.find((c) => c.key === key) || {}).label || label, dataset: { k: key },
+    on: { click: () => { state.category = key; for (const c of chips.children) c.setAttribute('aria-pressed', String(c.dataset.k === key)); load(); } } }, ic ? icon(ic, 's') : null, label, count !== undefined ? h('span.faint', num(count)) : null);
+  chips.appendChild(chip('', 'Toutes', undefined, 'grid'));
+  for (const c of cats) if (c.count || state.category === c.key) chips.appendChild(chip(c.key, c.functional || c.label, c.count, c.icon));
+  const total = cats.reduce((n, c) => n + (c.count || 0), 0);
 
   ctx.cleanup(() => ctrl && ctrl.abort());
   load();
-  return h('div',
-    pageHead({ module: 'module.marketplace', lead: 'Des agents prêts à travailler sur WhatsApp. Chaque fiche détaille la mission, les outils, les permissions et les limites.',
-      actions: store.user ? [link('/atelier/nouveau', { class: 'btn' }, icon('wand', 's'), 'Créer le mien')] : [link('/inscription', { class: 'btn primary' }, 'Créer un compte')] }),
+  return h('div.marketplace',
+    h('header.mp-hero',
+      h('div.mp-hero-text',
+        h('span.kicker', 'Marketplace'),
+        h('h1', 'Trouvez l’agent qui ', h('em', 'connaît votre métier'), '.'),
+        h('p.lead', total ? `${num(total)} agent${total > 1 ? 's' : ''} publié${total > 1 ? 's' : ''}, chacun avec un prénom, un visage, des compétences et des limites affichées clairement.` : 'Les agents publiés apparaissent ici dès leur validation par l’équipe KEWA.'),
+        h('div.input-wrap.mp-search', icon('search', 's'), search)),
+      h('div.mp-hero-actions', store.user && store.user.permissions && store.user.permissions.includes('agents.create') ? link('/atelier/nouveau', { class: 'btn' }, icon('wand', 's'), 'Créer mon agent') : !store.user ? link('/inscription', { class: 'btn primary' }, 'Créer un compte') : null)),
     h('div.stack',
-      h('div.row', h('div.input-wrap', { style: { flex: '1 1 320px' } }, icon('search', 's'), search),
+      h('div.row',
         seg(SORTS, state.sort, (v) => { state.sort = v; load(); }),
-        store.user ? h('button.chip', { type: 'button', 'aria-pressed': String(state.favorites), on: { click: (e) => { state.favorites = !state.favorites; e.currentTarget.setAttribute('aria-pressed', String(state.favorites)); load(); } } }, icon('heart', 's'), 'Favoris') : null),
-      chips, countEl, results, more));
+        store.user ? h('button.chip', { type: 'button', 'aria-pressed': String(state.favorites), on: { click: (e) => { state.favorites = !state.favorites; e.currentTarget.setAttribute('aria-pressed', String(state.favorites)); load(); } } }, icon('heart', 's'), 'Favoris') : null,
+        h('span.spacer'), countEl),
+      chips, results, more));
 }

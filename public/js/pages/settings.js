@@ -12,7 +12,7 @@ export default async function settings(ctx) {
 
   function profile() {
     const name = input({ value: u.name || '', maxlength: 60 });
-    const theme = (u.preferences && u.preferences.theme) || localStorage.getItem('kewa-theme') || 'system';
+    const theme = (u.preferences && u.preferences.theme) || localStorage.getItem('kewa-theme') || 'light';
     const motion = toggle('Réduire les animations', !!(u.preferences && u.preferences.reducedMotion), async (v) => {
       applyMotion(v);
       try { await api('/api/account', { method: 'PATCH', body: { preferences: { reducedMotion: v } } }); } catch (e) { toastError(e); }
@@ -25,7 +25,7 @@ export default async function settings(ctx) {
           h('dt', 'Rôle'), h('dd', acc.roles[u.role] || u.role), h('dt', 'Membre depuis'), h('dd', u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—')),
         h('div.row', { style: { 'justify-content': 'flex-end', 'margin-top': '14px' } }, h('button.btn.primary', { on: { click: (e) => busy(e.currentTarget, async () => { u = (await api('/api/account', { method: 'PATCH', body: { name: name.value } })).user; store.user = { ...store.user, ...u }; updateNav(); toast('Profil enregistré.', 'ok'); }) } }, 'Enregistrer'))),
       h('div.card', h('h2', { style: { 'margin-bottom': '14px' } }, 'Apparence'),
-        h('div.field', h('span.label', 'Thème'), seg([['system', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']], theme, async (v) => { applyTheme(v); try { await api('/api/account', { method: 'PATCH', body: { preferences: { theme: v } } }); } catch (e) { toastError(e); } })),
+        h('div.field', h('span.label', 'Thème'), seg([['light', 'Clair (recommandé)'], ['system', 'Automatique'], ['dark', 'Sombre']], theme, async (v) => { applyTheme(v); try { await api('/api/account', { method: 'PATCH', body: { preferences: { theme: v } } }); } catch (e) { toastError(e); } })),
         motion),
       h('div.card', h('h2', { style: { 'margin-bottom': '6px' } }, 'Changer d’adresse e-mail'), h('p.small.muted', { style: { 'margin-bottom': '12px' } }, 'Double validation : l’adresse actuelle approuve d’abord, puis la nouvelle confirme.'),
         h('form.row', { on: { submit: (e) => { e.preventDefault(); const b = e.target.querySelector('button'); busy(b, async () => { const r = await api('/api/account/email', { method: 'POST', body: { email: newEmail.value } }); emailWait(r, newEmail.value); }); } } },

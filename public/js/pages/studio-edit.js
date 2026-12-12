@@ -174,7 +174,7 @@ export default async function studioEdit(ctx) {
         agent ? seg([['patch', 'Correctif'], ['minor', 'Évolution'], ['major', 'Refonte']], bump, (v) => { bump = v; }) : null,
         saveBtn,
         agent && meta.ai ? h('button.btn.block', { on: { click: (e) => busy(e.currentTarget, improve) } }, icon('spark', 's'), 'Analyser et améliorer') : null,
-        agent ? link(`/marketplace/${agent.slug}${agent.share_token && agent.visibility === 'shared' ? `?share=${agent.share_token}` : ''}`, { class: 'btn block' }, icon('eye', 's'), 'Voir la fiche et installer') : null)),
+        agent ? link(`/agents/${agent.slug}${agent.share_token && agent.visibility === 'shared' ? `?share=${agent.share_token}` : ''}`, { class: 'btn block' }, icon('eye', 's'), 'Voir la fiche et installer') : null)),
       agent ? visibilityCard() : null,
       agent && detail ? h('div.card', h('h3', { style: { 'margin-bottom': '8px' } }, 'Versions'), h('div.list', detail.versions.slice(0, 6).map((v) => h('div.list-item', h('span.tag.info', v.version), h('div.li-main', h('div.small', v.changelog || '—'), h('div.li-meta', ago(v.created_at))))))) : null,
       meta.ai ? coach : null);
@@ -183,7 +183,7 @@ export default async function studioEdit(ctx) {
   function visibilityCard() {
     let vis = agent.visibility;
     const shareBox = h('div');
-    const paintShare = () => fill(shareBox, agent.visibility === 'shared' && agent.share_token ? h('button.btn.sm.block', { on: { click: () => copy(`${location.origin}/marketplace/${agent.slug}?share=${agent.share_token}`) } }, icon('link', 's'), 'Copier le lien de partage') : '');
+    const paintShare = () => fill(shareBox, agent.visibility === 'shared' && agent.share_token ? h('button.btn.sm.block', { on: { click: () => copy(`${location.origin}/agents/${agent.slug}?share=${agent.share_token}`) } }, icon('link', 's'), 'Copier le lien de partage') : '');
     paintShare();
     const apply = h('button.btn.sm', { on: { click: (e) => busy(e.currentTarget, async () => {
       const r = await api(`/api/studio/agents/${agent.id}/visibility`, { method: 'POST', body: { visibility: vis } });

@@ -121,12 +121,12 @@ export function vocab(scope, key) {
 // ---------- Thème & mouvement ----------
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
 export function applyTheme(pref) {
-  const p = pref || localStorage.getItem('kewa-theme') || 'system';
+  const p = pref || localStorage.getItem('kewa-theme') || 'light';
   localStorage.setItem('kewa-theme', p);
   const dark = p === 'dark' || (p === 'system' && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#0e1411' : '#f6f4ee');
+  if (meta) meta.setAttribute('content', dark ? '#0C1310' : '#FAFAF7');
   return p;
 }
 mq.addEventListener('change', () => applyTheme());

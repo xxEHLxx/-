@@ -24,6 +24,15 @@ module.exports = {
         maxJsonBody: '256kb'
     },
 
+    // Marque et site public (affichés dans le pied de page ; un réseau vide n'est pas affiché).
+    brand: {
+        name: 'KEWA',
+        legalName: 'KEWA',
+        contactEmail: '',
+        country: 'Gabon',
+        social: { facebook: '', instagram: '', linkedin: '', x: '', tiktok: '', youtube: '' }
+    },
+
     supabase: {
         url: '',          // SECRET — ex. https://xxxx.supabase.co
         serviceKey: ''    // SECRET — clé service_role (jamais envoyée au navigateur)

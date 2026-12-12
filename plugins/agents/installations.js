@@ -69,7 +69,7 @@ function validateScope(s, { groupsAllowed }) {
 async function listOwn(ownerId) {
     const rows = (await db.run(db.from('agent_installations').select('*').eq('owner_id', ownerId).order('created_at', { ascending: true }).limit(200), 'inst.list')) || [];
     const agentIds = [...new Set(rows.map((r) => r.agent_id))];
-    const agents = agentIds.length ? await db.run(db.from('agents').select('id,slug,name,tagline,icon,kind,version,owner_id,category_key,publication_status').in('id', agentIds), 'inst.agents') : [];
+    const agents = agentIds.length ? await db.run(db.from('agents').select('id,slug,name,tagline,icon,avatar,persona,kind,version,owner_id,category_key,publication_status').in('id', agentIds), 'inst.agents') : [];
     const byId = Object.fromEntries((agents || []).map((a) => [a.id, a]));
     return Promise.all(rows.map(async (r) => view(r, byId[r.agent_id], await catalog.versionSnapshot(r.agent_id, r.agent_version))));
 }
@@ -77,7 +77,7 @@ function view(r, agent, snap) {
     const s = snap || {};
     return {
         id: r.id, name: r.name || s.name, agentId: r.agent_id, agentSlug: agent ? agent.slug : null, agentName: s.name, tagline: s.tagline,
-        kind: s.kind, icon: s.icon || {}, category: s.category_key, status: r.status, connection: r.connection_number, config: r.config || {},
+        kind: s.kind, icon: agent ? catalog.iconOf(agent) : s.icon || {}, persona: agent && agent.persona ? { role: agent.persona.role || null, specialty: agent.persona.specialty || null } : null, category: s.category_key, status: r.status, connection: r.connection_number, config: r.config || {},
         scope: r.scope || {}, grantedPermissions: r.granted_permissions || [], requestedPermissions: s.permissions || [], model: r.model, priority: r.priority,
         version: r.agent_version, latestVersion: agent ? agent.version : r.agent_version, updateAvailable: !!(agent && agent.version !== r.agent_version && agent.publication_status !== 'suspended'),
         agentSuspended: !!(agent && agent.publication_status === 'suspended' && agent.owner_id && String(agent.owner_id) !== String(r.owner_id)),

@@ -19,6 +19,7 @@ function routes() {
     const r = express.Router();
     const mod = requirePerm('marketplace.moderate');
     const users = requirePerm('users.manage');
+    r.use('/agents', require('./agents').routes());
 
     r.get('/moderation', mod, wrap(async (_req, res) => {
         const rows = await catalog.moderationQueue();

@@ -80,7 +80,7 @@ function routes() {
     }));
     r.post('/generate', manage, rateLimit('ai-identity', 30, 60 * 60 * 1000), wrap(async (req, res) => {
         const out = await identity.ensurePlatform();
-        const agents = await catalog.ensureOfficialIdentities().catch(() => 0);
+        const agents = await catalog.ensureOfficialPersonas().catch(() => 0);
         audit(req, 'identity.generate', null, { generated: out.generated, agents });
         res.send({ generated: out.generated, agents });
     }));

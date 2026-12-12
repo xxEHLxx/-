@@ -8,6 +8,7 @@ const PERMISSIONS = {
     'whatsapp.connect': 'Connecter des numéros WhatsApp',
     'marketplace.review': 'Évaluer les agents',
     'marketplace.moderate': 'Modérer les publications et les avis',
+    'agents.curate': 'Superviser les agents de la plateforme et les propositions de l’IA',
     'identity.manage': 'Gérer le vocabulaire et les identités de la plateforme',
     'platform.ai': 'Choisir le modèle IA global',
     'users.manage': 'Gérer les comptes et les rôles',

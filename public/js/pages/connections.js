@@ -58,7 +58,7 @@ export default async function connections(ctx) {
       pairing,
       h('dl.kv.small', c.waName ? [h('dt', 'Nom WhatsApp'), h('dd', c.waName)] : null,
         h('dt', c.connectedAt ? 'Connecté' : 'Dernière connexion'), h('dd', c.connectedAt ? ago(new Date(c.connectedAt).toISOString()) : c.lastConnectedAt ? ago(c.lastConnectedAt) : 'jamais'),
-        h('dt', 'Agents reliés'), h('dd', (c.agents || []).length ? h('span.chips', c.agents.map((a) => link(`/agents/${a.id}`, { class: 'tag' }, a.name))) : 'aucun')),
+        h('dt', 'Agents reliés'), h('dd', (c.agents || []).length ? h('span.chips', c.agents.map((a) => link(`/mes-agents/${a.id}`, { class: 'tag' }, a.name))) : 'aucun')),
       h('div.actions', actions)));
   }
 
