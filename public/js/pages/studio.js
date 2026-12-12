@@ -19,7 +19,7 @@ export default async function studio(ctx) {
         if (!(await confirmDialog({ title: `Supprimer « ${a.name} » ?`, message: 'L’agent et son historique de versions seront supprimés. Impossible s’il est encore installé.', confirm: 'Supprimer', danger: true }))) return;
         busy(e.currentTarget, async () => { await api(`/api/studio/agents/${a.id}`, { method: 'DELETE' }); toast('Agent supprimé.', 'ok'); ctx.rerender(); });
       } } }, icon('trash', 's')))))))
-    : empty({ icon: 'wand', title: 'Aucun agent créé', text: 'Décrivez votre besoin en une phrase : l’IA propose une configuration complète et une identité inspirée du Gabon, que vous validez.', action: link('/atelier/nouveau', { class: 'btn primary' }, icon('wand', 's'), 'Créer mon premier agent') });
+    : empty({ icon: 'wand', title: 'Aucun agent créé', text: 'Décrivez votre besoin en une phrase : l’IA propose une configuration complète et un nom KEWA, que vous validez.', action: link('/atelier/nouveau', { class: 'btn primary' }, icon('wand', 's'), 'Créer mon premier agent') });
   return h('div',
     pageHead({ module: 'module.studio', lead: 'Créez des agents sans programmer. Gardez-les privés, partagez-les par lien ou soumettez-les à la marketplace (après modération).',
       actions: [link('/atelier/nouveau', { class: 'btn primary' }, icon('plus', 's'), 'Nouvel agent')] }),

@@ -30,14 +30,8 @@ const flood = new Map();                             // groupe|membre -> horodat
 const jidUser = (jid) => String(jid || '').split('@')[0].split(':')[0];
 const isGroup = (jid) => String(jid || '').endsWith('@g.us');
 
-// Numéro de téléphone réel du contact quand WhatsApp fournit un identifiant LID.
-function contactOf(m) {
-    const k = m.key;
-    const remote = k.remoteJid;
-    const candidates = isGroup(remote) ? [k.participantAlt, k.participantPn, k.participant] : [k.remoteJidAlt, k.senderPn, remote];
-    for (const j of candidates) if (j && String(j).endsWith('@s.whatsapp.net')) return cleanNum(jidUser(j));
-    return jidUser(isGroup(remote) ? k.participant : remote);
-}
+// Numéro de téléphone réel du contact (résolu par le gestionnaire WhatsApp quand l'expéditeur est un identifiant LID).
+const contactOf = (m) => m.senderPhone || jidUser(m.sender || m.chat);
 
 // ---------- Routage ----------
 function matchesScope(entry, { group, chatJid, contact, text, mentioned, selfIds }) {
@@ -60,20 +54,20 @@ function matchesScope(entry, { group, chatJid, contact, text, mentioned, selfIds
     return true;
 }
 
-async function onMessage(conn, m, t) {
-    if (seen.get(m.key.id)) return;
-    seen.set(m.key.id, 1);
-    const chatJid = m.key.remoteJid;
-    const group = isGroup(chatJid);
+async function onMessage(conn, m) {
+    if (seen.get(m.id)) return;
+    seen.set(m.id, 1);
+    const chatJid = m.chat;
+    const group = m.group;
     const entries = (await installations.activeForNumber(conn.number)).filter((e) => String(e.inst.owner_id) === String(conn.ownerId)); // isolation stricte
     if (!entries.length) return;
     const contact = contactOf(m);
-    const ctx = { group, chatJid, contact, text: t.text || '', mentioned: t.mentioned, selfIds: manager.selfIds(conn.number) };
+    const ctx = { group, chatJid, contact, text: m.text || '', mentioned: m.mentioned, selfIds: manager.selfIds(conn.number) };
     const matching = entries.filter((e) => matchesScope(e, ctx));
-    for (const e of matching.filter((x) => x.bp.mode === 'observer')) moderate(conn, e, m, t, contact).catch((err) => log.warn('modération :', err.message));
+    for (const e of matching.filter((x) => x.bp.mode === 'observer')) moderate(conn, e, m, contact).catch((err) => log.warn('modération :', err.message));
     const responder = matching.find((e) => e.bp.mode !== 'observer' && (e.inst.granted_permissions || []).includes('messages.reply'));
     if (!responder) return;
-    enqueue(conn, responder, { m, t, contact, chatJid, group, pushName: m.pushName || null });
+    enqueue(conn, responder, { m, contact, chatJid, group, pushName: m.pushName || null });
 }
 
 // Regroupe les messages rapprochés d'une même discussion (1,5 s) et traite une discussion à la fois.
@@ -146,6 +140,7 @@ function systemPrompt(snap, inst, { contactName, notes, summary, group, toolName
         `Tu es ${inst.name || snap.name}${snap.persona && snap.persona.role ? `, ${snap.persona.role}` : snap.tagline ? `, ${snap.tagline}` : ''}. Tu es l’assistant WhatsApp de « ${cfg.business_name || cfg.group_name || 'l’activité'} ».`,
         snap.persona && snap.persona.specialty ? `Spécialité : ${snap.persona.specialty}${(snap.persona.skills || []).length ? ` (${snap.persona.skills.join(', ')})` : ''}.` : '',
         snap.mission ? `Mission : ${snap.mission}` : '',
+        snap.persona && snap.persona.style ? `Style de communication : ${snap.persona.style}` : '',
         (p.tone || (p.traits || []).length) ? `Personnalité : ${[p.tone, ...(p.traits || [])].filter(Boolean).join(', ')}.${cfg.tone ? ` Ton demandé : ${cfg.tone}.` : ''}` : (cfg.tone ? `Ton : ${cfg.tone}.` : ''),
         p.signature ? `Signature possible en fin de premier message : ${p.signature}` : '',
         `Informations de l’activité :\n${describeConfig(snap.config_schema, cfg) || '- (non renseignées)'}`,
@@ -176,7 +171,7 @@ async function respond(conn, entry, batch) {
     const { contact, chatJid, group } = last;
     const contactName = last.pushName || null;
     const conv = await conversations.get(inst, chatJid, { contactName, isGroup: group });
-    const texts = batch.map((b) => (group ? `${b.pushName || jidUser(b.m.key.participant)} : ${b.t.text}` : b.t.text)).filter((x) => x && x.trim());
+    const texts = batch.map((b) => (group ? `${b.pushName || jidUser(b.m.sender)} : ${b.m.text}` : b.m.text)).filter((x) => x && x.trim());
     activity.bump(inst.owner_id, inst.id, 'messages_in', batch.length);
     activity.seeContact(inst.owner_id, inst.id, contact);
     const cfg = inst.config || {};
@@ -185,7 +180,7 @@ async function respond(conn, entry, batch) {
         await sleep(Math.min(2500, 400 + text.length * 12));
         const content = { text };
         if (cfg.ai_badge && !group && chatJid.endsWith('@s.whatsapp.net')) content.ai = true;
-        await manager.send(conn.number, chatJid, content, group ? { quoted: last.m } : {});
+        await manager.send(conn.number, chatJid, content, group ? { quoted: { id: last.m.id, sender: last.m.sender } } : {});
         conversations.push(conv, 'a', text);
         activity.bump(inst.owner_id, inst.id, 'messages_out');
         countReply(inst, contact);
@@ -431,13 +426,13 @@ async function maybeSummarize(inst, snap, conv) {
 }
 
 // Le propriétaire répond lui-même depuis son téléphone : l'agent se met en retrait dans cette discussion.
-async function onOwnMessage(conn, m, t) {
-    const chatJid = m.key.remoteJid;
-    if (!t.text || manager.selfIds(conn.number).some((j) => jidUser(j) === jidUser(chatJid))) return;
+async function onOwnMessage(conn, m) {
+    const chatJid = m.chat;
+    if (!m.text || manager.selfIds(conn.number).some((j) => jidUser(j) === jidUser(chatJid))) return;
     const entries = (await installations.activeForNumber(conn.number)).filter((e) => String(e.inst.owner_id) === String(conn.ownerId) && e.bp.mode !== 'observer' && (e.inst.config || {}).pause_on_manual_reply !== false);
     for (const e of entries) {
         const conv = await conversations.get(e.inst, chatJid, { isGroup: isGroup(chatJid) });
-        conversations.push(conv, 'a', `[réponse du propriétaire] ${t.text}`);
+        conversations.push(conv, 'a', `[réponse du propriétaire] ${m.text}`);
         conversations.patch(conv, { paused_until: new Date(Date.now() + 30 * 60000).toISOString() });
     }
 }
@@ -462,22 +457,22 @@ async function onGroupParticipants(conn, u) {
 
 const LINK_RE = /(https?:\/\/[^\s]+|www\.[^\s]+|chat\.whatsapp\.com\/[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|io|me|ga|fr|info|xyz|site|online|link|app|ly)\b[^\s]*)/gi;
 const normalize = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-async function moderate(conn, entry, m, t, contact) {
+async function moderate(conn, entry, m, contact) {
     const { inst } = entry;
     if (!(inst.granted_permissions || []).includes('groups.moderate')) return;
     const cfg = inst.config || {};
-    const groupJid = m.key.remoteJid;
-    const author = m.key.participant;
+    const groupJid = m.chat;
+    const author = m.sender;
     if (!author) return;
     const meta = await manager.groupMeta(conn.number, groupJid).catch(() => null);
     if (!meta) return;
     const self = manager.selfIds(conn.number);
-    const part = (jid) => (meta.participants || []).find((p) => p.id === jid || jidUser(p.id) === jidUser(jid) || (p.phoneNumber && jidUser(p.phoneNumber) === jidUser(jid)));
+    const part = (jid) => (meta.participants || []).find((p) => [p.id, p.phoneNumber, p.lid].some((x) => x && jidUser(x) === jidUser(jid)));
     const authorP = part(author);
     if (cfg.exempt_admins !== false && authorP && authorP.admin) return;
     const botAdmin = self.some((j) => { const p = part(j); return p && p.admin; });
     let violation = null;
-    const text = t.text || '';
+    const text = m.text || '';
     if (cfg.block_links !== false) {
         const allowedDomains = (cfg.allowed_domains || []).map((d) => normalize(d).replace(/^https?:\/\//, '').replace(/^www\./, ''));
         const links = text.match(LINK_RE) || [];
@@ -495,7 +490,7 @@ async function moderate(conn, entry, m, t, contact) {
     if (!violation && hits.length > (Number(cfg.flood_max) || 6)) { violation = 'messages en rafale'; flood.set(fk, []); }
     if (!violation) return;
 
-    if (botAdmin) await manager.moderate(conn.number, 'delete', groupJid, m.key).catch(() => {});
+    if (botAdmin) await manager.moderate(conn.number, 'delete', groupJid, { id: m.id, sender: author }).catch(() => {});
     // Avertissements persistés (une ligne de suivi par membre et par groupe).
     const max = Number(cfg.warnings_before_remove ?? 3);
     const key = `${groupJid}|${contact}`;

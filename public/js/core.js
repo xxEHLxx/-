@@ -176,7 +176,12 @@ export function modal({ title, body, actions = [], wide = false, onClose }) {
   const box = h('div.modal', { class: wide ? 'wide' : '', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div.modal-head', h('h2', title), h('button.btn.ghost.sm.icon-only', { 'aria-label': 'Fermer', on: { click: () => close() } }, icon('x'))),
     h('div.modal-body', body),
-    actions.length ? h('div.modal-foot', actions.map((a) => a instanceof Node ? a : h('button.btn', { class: a.kind || '', on: { click: () => a.onClick ? a.onClick(close) : close(a.value) } }, a.label))) : null);
+    actions.length ? h('div.modal-foot', actions.map((a) => a instanceof Node ? a : h('button.btn', { class: a.kind || '', on: { click: (e) => {
+      if (!a.onClick) return close(a.value);
+      const btn = e.currentTarget;
+      const r = a.onClick(close);
+      if (r && typeof r.then === 'function') busy(btn, () => r, a.loading);
+    } } }, a.label))) : null);
   function trap(e) {
     const f = [...box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled);
     if (!f.length) return;
@@ -196,13 +201,41 @@ export function confirmDialog({ title, message, confirm = 'Confirmer', danger = 
   });
 }
 
-// Bouton qui affiche un état de chargement pendant une action asynchrone.
-export async function busy(btn, fn) {
+// Bouton d'action asynchrone : indicateur, libellé de progression, désactivation (pas de double clic), restauration.
+const LOADING = [
+  [/^(se déconnecter|déconnecter|tout déconnecter)/i, 'Déconnexion…'],
+  [/^(se connecter|connecter|reconnecter|relier|lier)/i, 'Connexion…'],
+  [/^recevoir le lien/i, 'Envoi…'],
+  [/^(générer|régénérer|obtenir|nouveau code|nouveau qr|afficher le qr|recevoir|proposer|nouvel avatar|nouvelle identité|nouvelle mise en scène)/i, 'Génération…'],
+  [/^(créer|ajouter|installer|adopter|dupliquer|nouvel|nouvelle)/i, 'Création…'],
+  [/^(enregistrer|sauvegarder|changer|définir|renommer|mettre à jour|appliquer|modifier)/i, 'Enregistrement…'],
+  [/^(supprimer|retirer|effacer|révoquer|refuser|rejeter)/i, 'Suppression…'],
+  [/^(actualiser|rafraîchir|recharger|vérifier)/i, 'Actualisation…'],
+  [/^(envoyer|demander|inviter|transmettre|répondre)/i, 'Envoi…'],
+  [/^(tester|exécuter|lancer|essayer|analyser|utiliser)/i, 'Exécution…'],
+  [/^(publier|soumettre)/i, 'Publication…'],
+  [/^(valider|confirmer|approuver|accepter|le code correspond)/i, 'Validation…'],
+  [/^(mettre en pause|suspendre|désactiver|arrêter)/i, 'Mise en pause…'],
+  [/^(activer|reprendre|réactiver|rétablir)/i, 'Activation…'],
+  [/^(importer|téléverser)/i, 'Importation…'],
+  [/^(exporter|télécharger)/i, 'Préparation…']
+];
+export const loadingLabel = (text) => { const t = String(text || '').trim(); const m = LOADING.find(([re]) => re.test(t)); return m ? m[1] : 'Traitement…'; };
+export async function busy(btn, fn, label) {
+  if (!btn) return fn();
   if (btn.classList.contains('loading')) return;
-  btn.classList.add('loading'); btn.disabled = true;
+  const kept = [...btn.childNodes];
+  const width = btn.getBoundingClientRect().width;
+  const text = label || loadingLabel(btn.textContent || btn.getAttribute('aria-label'));
+  btn.classList.add('loading'); btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  if (width) btn.style.setProperty('min-width', `${Math.round(width)}px`);
+  btn.replaceChildren(h('span.spin', { 'aria-hidden': 'true' }), btn.classList.contains('icon-only') ? null : h('span', text));
   try { return await fn(); }
   catch (e) { toastError(e); }
-  finally { btn.classList.remove('loading'); btn.disabled = false; }
+  finally {
+    btn.replaceChildren(...kept);
+    btn.classList.remove('loading'); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.style.removeProperty('min-width');
+  }
 }
 
 // ---------- Temps réel (SSE) ----------

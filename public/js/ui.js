@@ -2,9 +2,10 @@
 import { h, icon, link, vocab, num, ago, stagger, store } from './core.js';
 
 export const CONN = {
-  online: ['En ligne', 'ok'], connecting: ['Connexion…', 'info'], reconnecting: ['Reconnexion…', 'info'], pairing: ['Code en attente', 'gold'],
-  offline: ['Hors ligne', ''], stopped: ['En pause', ''], unpaired: ['Non appairé', 'warn'], pairing_expired: ['Code expiré', 'warn'],
-  logged_out: ['Déconnecté par WhatsApp', 'err'], replaced: ['Ouvert ailleurs', 'err'], error: ['Erreur', 'err']
+  online: ['En ligne', 'ok'], connecting: ['Connexion…', 'info'], reconnecting: ['Reconnexion…', 'info'], linking: ['Liaison en cours…', 'info'],
+  qr: ['QR à scanner', 'gold'], pairing: ['Code à saisir', 'gold'], passkey: ['Passkey', 'gold'],
+  offline: ['Hors ligne', ''], stopped: ['En pause', ''], unpaired: ['Non relié', 'warn'], pairing_expired: ['Liaison expirée', 'warn'],
+  logged_out: ['Retiré par WhatsApp', 'err'], replaced: ['Ouvert ailleurs', 'err'], error: ['Erreur', 'err']
 };
 export const INST = { active: ['Actif', 'ok'], paused: ['Suspendu', ''], setup: ['À configurer', 'warn'] };
 export const PUB = { draft: ['Brouillon', ''], pending: ['En modération', 'gold'], published: ['Publié', 'ok'], rejected: ['Refusé', 'err'], suspended: ['Suspendu', 'err'] };
@@ -64,7 +65,7 @@ export const MODULE_ICONS = {
 };
 export const moduleIcon = (m) => MODULE_ICONS[m] || 'spark';
 
-// Carte d'agent de la marketplace : portrait, prénom, rôle, compétences, indicateurs réels.
+// Carte d'agent de la marketplace : portrait, nom KEWA, rôle, compétences, indicateurs réels.
 export const agentHref = (a) => `/agents/${a.slug}`;
 export function agentCard(a, { onFav } = {}) {
   const cat = a.category ? vocab('category', a.category) : null;
@@ -97,6 +98,23 @@ export const input = (props = {}) => h('input.input', { type: 'text', ...props }
 export const textarea = (props = {}) => { const { value, ...rest } = props; const t = h('textarea.textarea', rest); if (value !== undefined && value !== null) t.value = value; return t; };
 export function select(options, value, props = {}) {
   return h('select.select', props, options.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v, selected: String(v) === String(value) }, l); }));
+}
+// Nom d'agent « KEWA + mot anglais court » : préfixe fixe, un seul mot saisi, suggestions libres.
+export function brandName(value, suggestions = [], onChange) {
+  const start = String(value || '').replace(/^\s*kewa\s+/i, '').trim();
+  const inp = h('input.input', { type: 'text', value: /^[A-Za-z]{0,10}$/.test(start) ? start : '', maxlength: 10, autocomplete: 'off', spellcheck: 'false', placeholder: 'Scout', 'aria-label': 'Mot anglais après KEWA', pattern: '[A-Za-z]{3,10}' });
+  const err = h('div.err-text.tiny');
+  const word = () => { const w = inp.value.trim(); return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ''; };
+  const check = () => {
+    const w = inp.value.trim();
+    err.textContent = !w ? '' : !/^[A-Za-z]+$/.test(w) ? 'Lettres sans accent uniquement, un seul mot.' : w.length < 3 ? '3 lettres minimum.' : '';
+    if (onChange) onChange(word());
+  };
+  inp.addEventListener('input', check);
+  inp.addEventListener('blur', () => { if (word()) inp.value = word(); });
+  const chips = suggestions.length ? h('div.name-suggest', suggestions.slice(0, 8).map((s) => h('button.chip', { type: 'button', on: { click: () => { inp.value = s; check(); inp.dispatchEvent(new Event('input')); } } }, s))) : null;
+  const el = h('div.brand-name', h('div.bn-row', h('span.bn-prefix', 'KEWA'), inp), err, chips);
+  return { el, input: inp, word, full: () => (word() ? `KEWA ${word()}` : ''), valid: () => /^[A-Za-z]{3,10}$/.test(inp.value.trim()) };
 }
 export function toggle(label, checked, onChange) {
   const inp = h('input', { type: 'checkbox', checked, on: { change: (e) => onChange && onChange(e.target.checked) } });

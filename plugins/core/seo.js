@@ -3,7 +3,7 @@
 /**
  * Référencement et partage : métadonnées des pages publiques (agents compris) injectées côté serveur,
  * avatars SVG mis en cache, plan du site et robots. Aucune donnée privée d'un agent n'est exposée
- * (ni consignes, ni configuration, ni origine non vérifiée du prénom).
+ * (ni consignes, ni configuration).
  */
 const fs = require('fs');
 const settings = require('../../settings');
@@ -106,6 +106,13 @@ async function avatar(req, res, next) {
         res.send(hit.svg);
     } catch (e) { next(e); }
 }
+// /agents/<ancien-slug> -> /agents/<slug actuel> (agents renommés au format « KEWA + mot »).
+async function canonicalAgentPath(path) {
+    const m = String(path).replace(/\/+$/, '').match(/^\/agents\/([a-z0-9-]{1,80})$/);
+    if (!m) return null;
+    const a = await require('../marketplace/catalog').getBySlug(m[1]).catch(() => null);
+    return a && a.slug && a.slug !== m[1] ? `/agents/${a.slug}` : null;
+}
 const invalidateAvatar = (id) => { svgCache.delete(id); pageCache.clear(); };
 
 async function sitemap(_req, res, next) {
@@ -120,4 +127,4 @@ function robots(_req, res) {
     res.type('text/plain').set('Cache-Control', 'public, max-age=86400').send(['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /auth/', ...['/tableau-de-bord', '/mes-agents', '/whatsapp', '/connaissances', '/activite', '/ia', '/parametres', '/admin', '/atelier', '/espace'].map((p) => `Disallow: ${p}`), BASE ? `Sitemap: ${BASE}/sitemap.xml` : ''].filter(Boolean).join('\n'));
 }
 
-module.exports = { page, avatar, sitemap, robots, invalidateAvatar };
+module.exports = { page, avatar, sitemap, robots, invalidateAvatar, canonicalAgentPath };

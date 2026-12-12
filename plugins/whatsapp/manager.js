@@ -1,88 +1,93 @@
 'use strict';
 
 /**
- * Gestionnaire centralisé des connexions WhatsApp (@itsliaaa/baileys).
+ * Gestionnaire centralisé des connexions WhatsApp — moteur unique : Whalibmob, mode compagnon WhatsApp Web.
  *
- * Règles de sûreté (corrigent le problème historique de sessions effacées après l'appairage) :
- *  1. Une session n'est JAMAIS supprimée automatiquement : ni à la déconnexion, ni au redémarrage, ni après une
- *     erreur, ni après un 401. Un 401 confirmé passe le numéro en « session révoquée » et arrête les tentatives ;
- *     seul l'utilisateur décide ensuite de relancer l'appairage ou de retirer le numéro.
- *  2. La fermeture 515 qui suit un appairage réussi déclenche une reconnexion immédiate (comportement normal).
- *  3. Un seul socket vivant par numéro, un seul processeur d'événements par socket (ev.process), retiré à la
- *     fermeture : aucun écouteur dupliqué, aucun écouteur recréé par requête HTTP.
- *  4. Reconnexions à délai progressif, sans tempête au démarrage (restauration échelonnée).
- *  5. Fermeture propre à l'arrêt du processus, sans logout.
+ * Liaison d'un numéro (trois voies proposées par WhatsApp, toutes en appareil lié, jamais d'inscription SMS) :
+ *  - QR : connectWeb() puis événements « qr » (rotation automatique), renouvellement limité de la série ;
+ *  - code : connectWeb() puis requestPairingCode() — code à 8 caractères à saisir sur le téléphone ;
+ *  - passkey : proposée par WhatsApp lui-même (passkey_request) ; la signature ne peut venir que d'un appareil qui
+ *    détient la passkey du compte (le serveur ne l'a jamais), la confirmation du code est transmise au propriétaire.
+ *
+ * Règles de sûreté :
+ *  1. Une session liée n'est JAMAIS supprimée automatiquement (déconnexion, redémarrage, erreur, refus d'authentification) :
+ *     un refus confirmé passe le numéro en « liaison révoquée » et arrête les tentatives ; l'utilisateur décide ensuite.
+ *  2. Un seul client Whalibmob vivant par numéro ; chaque client porte un numéro de génération et ses écouteurs
+ *     ignorent tout événement d'une génération dépassée. Un client remplacé est fermé (disconnect) puis abandonné.
+ *  3. Les reconnexions réseau sont faites par Whalibmob (délai progressif) ; KEWA ne relance lui-même qu'un démarrage
+ *     qui a échoué avant d'aboutir, avec un délai progressif, sans tempête au démarrage (restauration échelonnée).
+ *  4. Fermeture propre à l'arrêt du processus, sans déliaison.
  */
-const baileys = require('@itsliaaa/baileys');
+const { WhalibmobClient, MessageProto, generateMessageId } = require('whalibmob');
 const settings = require('../../settings');
 const db = require('../core/db');
 const bus = require('../core/bus');
 const activity = require('../activity');
 const storage = require('./storage');
-const { log, makeLogger, cleanNum, sleep, unrefTimer, nowIso, httpErr, TTLCache } = require('../core/util');
+const qrImage = require('./qr');
+const { log, cleanNum, sleep, unrefTimer, nowIso, httpErr, TTLCache } = require('../core/util');
 
-const { makeWASocket, useMultiFileAuthState, makeCacheableSignalKeyStore, DisconnectReason, jidNormalizedUser, delay } = baileys;
 const W = settings.whatsapp;
-const waLogger = makeLogger(process.env.KEWA_WA_LOG || 'silent', { mod: 'wa' });
 const CROCKFORD = '123456789ABCDEFGHJKLMNPQRSTVWXYZ';
+const PAIRING_MS = W.pairingTimeoutMs || 180000;
+const LINK_WINDOW_MS = W.linkWindowMs || 360000;
 
 const conns = new Map(); // numéro -> Connection
 let handlers = { onMessage: null, onGroupParticipants: null, onOwnMessage: null };
 let shuttingDown = false;
 let processLockOk = true;
 
-function pairingCode() {
+const jidUser = (jid) => String(jid || '').split('@')[0].split(':')[0];
+const bareJid = (jid) => { const s = String(jid || ''); const at = s.indexOf('@'); return at < 0 ? s : `${jidUser(s)}${s.slice(at)}`; };
+const jidText = (j) => (j && typeof j === 'object' ? (j.user ? `${j.user}@${j.server || 's.whatsapp.net'}` : '') : String(j || ''));
+const safeMsg = (e) => String((e && e.message) || e || 'erreur').replace(/\s+/g, ' ').slice(0, 240);
+
+function customCode() {
     const prefix = String(W.pairingCodePrefix || '').toUpperCase();
-    const valid = /^[1-9A-HJ-NP-TV-Z]{0,8}$/.test(prefix) ? prefix.slice(0, 8) : '';
-    if (!valid) return undefined; // code aléatoire du fork
-    let s = valid;
+    if (!/^[1-9A-HJ-NP-TV-Z]{0,8}$/.test(prefix) || !prefix) return undefined; // code aléatoire de Whalibmob
+    let s = prefix.slice(0, 8);
     const rnd = require('crypto').randomBytes(8);
     for (let i = 0; s.length < 8; i++) s += CROCKFORD[rnd[i] % CROCKFORD.length];
     return s;
 }
-const textOf = (m) => {
-    const msg = baileys.normalizeMessageContent ? baileys.normalizeMessageContent(m.message) : m.message;
-    if (!msg) return { text: '', type: null };
-    const type = baileys.getContentType ? baileys.getContentType(msg) : Object.keys(msg)[0];
-    const c = msg[type];
-    let text = '';
-    if (type === 'conversation') text = msg.conversation;
-    else if (c && typeof c === 'object') text = c.text || c.caption || (c.selectedDisplayText) || (c.singleSelectReply && c.singleSelectReply.selectedRowId) || '';
-    if (type === 'buttonsResponseMessage') text = c.selectedDisplayText || c.selectedButtonId || '';
-    if (type === 'listResponseMessage') text = (c.title || '') + (c.singleSelectReply ? ` ${c.singleSelectReply.selectedRowId}` : '');
-    const ctx = c && c.contextInfo;
-    return { text: String(text || ''), type, mentioned: (ctx && ctx.mentionedJid) || [], quotedParticipant: ctx && ctx.participant };
-};
 
 class Connection {
     constructor(number, ownerId) {
         this.number = number;
         this.ownerId = ownerId;
-        this.sock = null;
-        this.unsub = null;
+        this.client = null;
+        this.linked = storage.isLinked(storage.readStore(number)); // liaison WhatsApp établie (fichier de session lié)
         this.gen = 0;
         this.status = 'offline';
+        this.method = null;          // 'qr' | 'code' pendant une liaison
         this.code = null;
-        this.codeAt = 0;
-        this.pairingTimer = null;
-        this.reconnectTimer = null;
+        this.codeExpiresAt = 0;
+        this.qr = null;              // image SVG (data URL) du QR courant
+        this.qrExpiresAt = 0;
+        this.qrCycles = 0;
+        this.linkUntil = 0;
+        this.passkey = null;         // { step, publicKey, code, error }
+        this.timers = {};
         this.attempts = 0;
-        this.unauthorized = 0;
-        this.replaced = 0;
+        this.authFailures = 0;
         this.intentional = false;
         this.lastError = null;
         this.connectedAt = 0;
         this.waName = null;
-        this.sent = []; // horodatages d'envoi (limitation)
-        this.ownIds = new Set(); // identifiants des messages envoyés par KEWA
+        this.sent = [];
+        this.ownIds = new TTLCache(30 * 60000, 3000); // identifiants des messages envoyés par KEWA
         this.groupCache = new TTLCache(10 * 60000, 200);
-        this.codeWaiters = [];
         this.starting = null;
     }
     snapshot() {
-        return { number: this.number, status: this.status, pairingCode: this.status === 'pairing' ? this.code : null,
-            pairingExpiresAt: this.status === 'pairing' ? this.codeAt + (W.pairingTimeoutMs || 180000) : null,
-            connectedAt: this.connectedAt || null, waName: this.waName, lastError: this.lastError, attempts: this.attempts };
+        const pairing = this.status === 'pairing';
+        return {
+            number: this.number, status: this.status, linked: this.linked, method: this.method,
+            pairingCode: pairing ? this.code : null, pairingExpiresAt: pairing ? this.codeExpiresAt : null,
+            qr: this.status === 'qr' ? this.qr : null, qrExpiresAt: this.status === 'qr' ? this.qrExpiresAt : null,
+            passkey: this.passkey && this.status !== 'online' ? { step: this.passkey.step, code: this.passkey.code || null, error: this.passkey.error || null, publicKey: this.passkey.step === 'request' ? this.passkey.publicKey : null } : null,
+            connectedAt: this.connectedAt || null, waName: this.waName, lastError: this.lastError, attempts: this.attempts
+        };
     }
     setStatus(status, extra = {}) {
         const changed = status !== this.status;
@@ -91,6 +96,7 @@ class Connection {
         bus.publish(this.ownerId, 'connection', this.snapshot());
         if (changed) persist(this);
     }
+    publish() { bus.publish(this.ownerId, 'connection', this.snapshot()); }
 }
 
 // Écriture de l'état en base seulement quand il change, regroupée (3 s).
@@ -99,186 +105,273 @@ function persist(c) {
     if (persistTimers.has(c.number)) return;
     persistTimers.set(c.number, unrefTimer(setTimeout(async () => {
         persistTimers.delete(c.number);
-        const patch = { status: c.status, last_error: c.lastError ? String(c.lastError).slice(0, 300) : null, updated_at: nowIso() };
+        const status = ['qr', 'pairing', 'passkey', 'linking'].includes(c.status) ? 'pairing' : c.status;
+        const patch = { status, last_error: c.lastError ? String(c.lastError).slice(0, 300) : null, updated_at: nowIso() };
         if (c.status === 'online') { patch.last_connected_at = nowIso(); if (c.waName) patch.wa_name = c.waName.slice(0, 80); }
         try { await db.run(db.from('connections').update(patch).eq('number', c.number), 'wa.persist'); } catch (e) { /* réessayé au prochain changement */ }
     }, 3000)));
 }
 
-function clearTimers(c) {
-    if (c.pairingTimer) { clearTimeout(c.pairingTimer); c.pairingTimer = null; }
-    if (c.reconnectTimer) { clearTimeout(c.reconnectTimer); c.reconnectTimer = null; }
+function setTimer(c, name, ms, fn) {
+    clearTimer(c, name);
+    c.timers[name] = unrefTimer(setTimeout(() => { c.timers[name] = null; fn(); }, ms));
 }
-// Ferme le socket courant sans toucher aux identifiants.
-function closeSocket(c, reason) {
-    const sock = c.sock;
-    c.sock = null;
+function clearTimer(c, name) { if (c.timers[name]) { clearTimeout(c.timers[name]); c.timers[name] = null; } }
+function clearTimers(c) { for (const k of Object.keys(c.timers)) clearTimer(c, k); }
+function clearLink(c) {
+    clearTimer(c, 'code'); clearTimer(c, 'window');
+    c.method = null; c.code = null; c.codeExpiresAt = 0; c.qr = null; c.qrExpiresAt = 0; c.qrCycles = 0; c.passkey = null;
+}
+
+// Ferme le client courant sans toucher aux fichiers de session (la liaison survit).
+function closeClient(c) {
+    const client = c.client;
+    c.client = null;
     c.gen++;
-    if (c.unsub) { try { c.unsub(); } catch (e) { /* ignoré */ } c.unsub = null; }
-    if (sock) {
-        try { sock.ev.removeAllListeners(); } catch (e) { /* ignoré */ }
-        try { sock.end(new Error(reason || 'fermeture')); } catch (e) { /* ignoré */ }
+    if (client) {
+        try { client.disconnect(); } catch (e) { /* déjà fermé */ }
+        // Les écouteurs restent attachés à l'ancien client mais ignorent tout : leur génération est dépassée.
     }
 }
 
-function scheduleReconnect(c, ms, why) {
-    if (shuttingDown || c.intentional) return;
-    if (c.reconnectTimer) return;
-    c.setStatus('reconnecting', { error: why || null });
-    c.reconnectTimer = unrefTimer(setTimeout(() => { c.reconnectTimer = null; open(c).catch((e) => log.warn(`[${c.number}] reconnexion :`, e.message)); }, ms));
-}
 const backoff = (n) => Math.min((W.reconnectBaseMs || 5000) * 2 ** Math.max(0, n - 1), W.reconnectMaxMs || 300000);
+function retryLater(c, why) {
+    if (shuttingDown || c.intentional) return;
+    c.attempts++;
+    c.setStatus('reconnecting', { error: why || null });
+    setTimer(c, 'retry', backoff(c.attempts), () => open(c).catch((e) => log.warn(`[${c.number}] reconnexion :`, safeMsg(e))));
+}
 
-// Ouvre un socket pour la connexion (session existante ou appairage).
-async function open(c, { pair = false } = {}) {
+// ---------- Messages entrants : forme neutre transmise aux agents ----------
+function textOf(d) {
+    if (!d) return '';
+    if (d.type === 'text') return String(d.text || '');
+    if (d.type === 'image' || d.type === 'video' || d.type === 'document') return String(d.caption || '');
+    return '';
+}
+function phoneOf(client, jid, alt) {
+    const a = jidText(alt);
+    if (a.endsWith('@s.whatsapp.net')) return cleanNum(jidUser(a));
+    if (String(jid).endsWith('@s.whatsapp.net')) return cleanNum(jidUser(jid));
+    if (String(jid).endsWith('@lid')) { try { const pn = client.getPNForLID(jid); if (pn) return cleanNum(jidUser(pn)); } catch (e) { /* inconnu */ } }
+    return null;
+}
+function normalize(c, client, msg) {
+    const d = msg.decoded;
+    const chat = bareJid(msg.chat || msg.from);
+    const group = chat.endsWith('@g.us');
+    const attrs = (msg.node && msg.node.attrs) || {};
+    const sender = bareJid(group ? (msg.participant || '') : (msg.fromMe ? (client.store && client.store.me && client.store.me.id) : msg.from));
+    const ctx = (d && d.contextInfo) || {};
+    return {
+        id: String(msg.id || ''),
+        chat, group, sender,
+        senderPhone: phoneOf(client, sender, group ? attrs.participant_pn : attrs.sender_pn),
+        fromMe: !!msg.fromMe,
+        pushName: attrs.notify ? String(attrs.notify).slice(0, 80) : null,
+        ts: Number(msg.ts) || Math.floor(Date.now() / 1000),
+        type: d ? d.type : 'unknown',
+        text: textOf(d),
+        mentioned: (ctx.mentionedJid || []).map(String),
+        quoted: ctx.stanzaId ? { id: ctx.stanzaId, sender: ctx.participant || null } : null
+    };
+}
+function onIncoming(c, client, msg) {
+    if (!handlers.onMessage || !msg || !msg.decoded || msg.newsletter) return;
+    const chat = String(msg.chat || msg.from || '');
+    if (chat === 'status@broadcast' || chat.endsWith('@newsletter') || chat.endsWith('@broadcast')) return;
+    const type = msg.decoded.type;
+    if (['protocol', 'reaction', 'senderKeyDistribution', 'pollVote', 'unknown'].includes(type)) return;
+    try {
+        const m = normalize(c, client, msg);
+        if (m.fromMe) {
+            if (c.ownIds.get(m.id)) return;
+            if (handlers.onOwnMessage) Promise.resolve(handlers.onOwnMessage(c, m)).catch(() => {});
+            return;
+        }
+        Promise.resolve(handlers.onMessage(c, m)).catch((e) => log.warn(`[${c.number}] traitement du message :`, safeMsg(e)));
+    } catch (e) { log.warn(`[${c.number}] message ignoré :`, safeMsg(e)); }
+}
+
+// ---------- Client Whalibmob ----------
+function attach(c, client, gen) {
+    const live = () => gen === c.gen && c.client === client;
+    const on = (ev, fn) => client.on(ev, (p) => { if (!live()) return; try { fn(p || {}); } catch (e) { log.warn(`[${c.number}] événement ${ev} :`, safeMsg(e)); } });
+
+    on('qr', ({ qr, ttlMs }) => {
+        if (c.method !== 'qr') return; // une liaison par code ignore le QR que WhatsApp propose aussi
+        c.qr = qrImage.toDataUrl(qr);
+        c.qrExpiresAt = Date.now() + (Number(ttlMs) || 20000);
+        c.setStatus('qr', { error: null });
+    });
+    on('qr_timeout', () => {
+        if (c.method !== 'qr') return;
+        if (c.qrCycles < (W.qrRefreshCycles ?? 2) && Date.now() < c.linkUntil) {
+            c.qrCycles++;
+            restartLink(c);
+            return;
+        }
+        expireLink(c, 'Le QR n’a pas été scanné à temps. Générez-en un nouveau.');
+    });
+    on('qr_scanned_without_multidevice', () => c.setStatus(c.status, { error: 'Le téléphone a scanné le QR mais les appareils liés y sont désactivés. Activez-les puis scannez à nouveau.' }));
+    on('passkey_request', ({ publicKey }) => {
+        c.passkey = { step: 'request', publicKey: publicKey || null };
+        c.publish();
+        activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.passkey', message: 'WhatsApp propose une liaison par passkey.' });
+    });
+    on('passkey_confirmation', ({ code, autoConfirmed }) => {
+        c.passkey = { step: autoConfirmed ? 'confirmed' : 'confirm', code: code || null };
+        c.setStatus(autoConfirmed ? 'linking' : 'passkey', { error: null });
+    });
+    on('passkey_error', ({ err }) => {
+        c.passkey = { step: 'error', error: `Passkey refusée : ${safeMsg(err)}` };
+        c.publish();
+    });
+    on('pair_error', ({ err }) => {
+        c.setStatus(c.method === 'qr' ? 'qr' : c.status, { error: `Liaison refusée : ${safeMsg(err)}` });
+    });
+    on('paired', ({ jid }) => {
+        clearLink(c);
+        c.linked = true;
+        c.setStatus('linking', { error: null });
+        activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.paired', level: 'success', message: `Liaison acceptée par le téléphone${jid ? ` (+${jidUser(jid)})` : ''}.` });
+    });
+    on('restart_required', () => { if (c.status !== 'online') c.setStatus('linking'); });
+    on('connected', () => {
+        clearTimers(c);
+        clearLink(c);
+        c.attempts = 0;
+        c.linked = true;
+        // Les refus d'authentification ne sont oubliés qu'après une connexion stable : un 401 répété juste après
+        // chaque reconnexion finit donc bien par être reconnu comme un retrait de l'appareil.
+        setTimer(c, 'stable', 2 * 60000, () => { c.authFailures = 0; });
+        c.connectedAt = Date.now();
+        try { const s = client.store; c.waName = (s && (s.pushName || (s.name && s.name !== 'User' && s.name))) || c.waName; } catch (e) { /* facultatif */ }
+        c.setStatus('online', { error: null });
+        activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.online', level: 'success', message: 'Numéro connecté.' });
+        storage.backup(c.number).catch(() => {});
+    });
+    on('disconnected', () => { if (c.status === 'online' && !c.intentional && !shuttingDown) c.setStatus('reconnecting', { error: 'Connexion interrompue, reconnexion automatique.' }); });
+    on('reconnecting', ({ attempt }) => { if (storage.isLinked(storage.readStore(c.number)) && c.status !== 'online') { c.attempts = attempt || c.attempts; c.setStatus('reconnecting'); } });
+    on('auth_failure', ({ reason, loggedOut }) => {
+        if (!loggedOut) return; // refus passager : Whalibmob se reconnecte seul
+        clearTimer(c, 'stable');
+        closeClient(c);
+        c.authFailures++;
+        if (c.authFailures >= (W.logoutConfirmations || 2)) {
+            c.setStatus('logged_out', { error: 'WhatsApp a retiré cet appareil lié (déconnecté depuis le téléphone). Les fichiers sont conservés ; reliez le numéro à nouveau pour reprendre.' });
+            activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.logged_out', level: 'error', message: 'Liaison révoquée par WhatsApp. Nouvelle liaison nécessaire.' });
+            return;
+        }
+        retryLater(c, `Authentification refusée (${reason || '401'}), nouvelle vérification.`);
+    });
+    on('connection_replaced', () => {
+        closeClient(c);
+        c.setStatus('replaced', { error: 'Une autre application utilise cette liaison. Fermez-la puis reconnectez depuis KEWA.' });
+    });
+    on('client_rejected', () => {
+        closeClient(c);
+        retryLater(c, 'WhatsApp a refusé la version annoncée ; nouvelle tentative avec la version à jour.');
+    });
+    on('temporary_ban', ({ expiresAt }) => {
+        closeClient(c);
+        c.setStatus('error', { error: `WhatsApp suspend temporairement ce numéro${expiresAt ? ` jusqu’au ${new Date(expiresAt).toLocaleString('fr-FR', { timeZone: settings.server.timezone })}` : ''}.` });
+        if (expiresAt) setTimer(c, 'retry', Math.max(60000, expiresAt - Date.now() + 30000), () => open(c).catch(() => {}));
+    });
+    on('message', (msg) => onIncoming(c, client, msg));
+    on('group_update', (u) => {
+        if (!u.groupJid) return;
+        c.groupCache.delete(u.groupJid); c.groupCache.delete('__all');
+        if (u.type === 'add' && handlers.onGroupParticipants) Promise.resolve(handlers.onGroupParticipants(c, { id: u.groupJid, action: 'add', participants: u.participants || [] })).catch((e) => log.warn('participants :', safeMsg(e)));
+    });
+    on('error', (e) => log.warn(`[${c.number}] WhatsApp :`, safeMsg(e)));
+}
+
+function newClient(c) {
+    closeClient(c);
+    storage.prepare(c.number);
+    const client = new WhalibmobClient({ sessionDir: storage.SESSIONS });
+    const gen = ++c.gen;
+    c.client = client;
+    attach(c, client, gen);
+    return { client, gen };
+}
+const webOptions = (c) => ({
+    syncFullHistory: !!W.syncFullHistory,
+    browser: W.browser || ['KEWA', 'Chrome', '120.0.0.0'],
+    // Dernier mot sur une liaison : seul le téléphone du numéro déclaré peut lier cet appareil.
+    prePair: ({ jid }) => {
+        const ok = jidUser(jid) === c.number;
+        if (!ok) c.lastError = `Le QR a été scanné par un autre numéro (+${jidUser(jid)}). Scannez-le avec le téléphone du +${c.number}.`;
+        return ok;
+    }
+});
+
+// Ouvre une session déjà liée.
+async function open(c) {
     if (shuttingDown) return;
     if (c.starting) return c.starting;
     c.starting = (async () => {
-        closeSocket(c, 'nouvelle connexion');
-        clearTimers(c);
+        clearTimer(c, 'retry');
         c.intentional = false;
-        const dir = storage.sessionDir(c.number);
-        storage.mkdir(dir);
-        storage.restoreIfMissing(c.number);
-        storage.unsealDirectory(dir);
-        const { state, saveCreds } = await useMultiFileAuthState(dir);
-        const registered = storage.isRegistered(state.creds);
-        if (!registered && !pair) { c.setStatus('offline', { error: 'Session non appairée : demandez un code d’appairage.' }); return; }
-        const gen = ++c.gen;
-        const sock = makeWASocket({
-            auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, waLogger) },
-            logger: waLogger,
-            browser: W.browser || ['Ubuntu', 'Chrome', '22.04.4'],
-            printQRInTerminal: false,
-            markOnlineOnConnect: false,
-            syncFullHistory: false,
-            generateHighQualityLinkPreview: false,
-            connectTimeoutMs: 60000,
-            keepAliveIntervalMs: 25000,
-            getMessage: async () => undefined
-        });
-        c.sock = sock;
+        storage.prepare(c.number);
+        c.linked = storage.isLinked(storage.readStore(c.number));
+        if (!c.linked) { c.setStatus('unpaired', { error: null }); return; }
+        const { client, gen } = newClient(c);
         c.setStatus('connecting');
-        let codeRequested = false;
-        const requestCode = async () => {
-            if (codeRequested || gen !== c.gen || sock.authState.creds.registered) return;
-            codeRequested = true;
-            try {
-                await delay(1500);
-                const custom = pairingCode();
-                const code = await sock.requestPairingCode(c.number, custom);
-                c.code = String(code || custom || '').toUpperCase();
-                c.codeAt = Date.now();
-                c.setStatus('pairing', { error: null });
-                activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.pairing', message: 'Code d’appairage généré.' });
-                c.codeWaiters.splice(0).forEach((w) => w.resolve(c.code));
-                c.pairingTimer = unrefTimer(setTimeout(() => {
-                    if (gen !== c.gen || c.status !== 'pairing') return;
-                    closeSocket(c, 'appairage expiré');
-                    c.code = null;
-                    c.setStatus('pairing_expired', { error: 'Le code n’a pas été saisi à temps. Demandez un nouveau code.' });
-                }, W.pairingTimeoutMs || 180000));
-            } catch (e) {
-                codeRequested = false;
-                c.codeWaiters.splice(0).forEach((w) => w.reject(e));
-                c.setStatus('error', { error: `Code d’appairage impossible : ${e.message}` });
-                closeSocket(c, 'échec du code');
-            }
-        };
-        if (!registered) unrefTimer(setTimeout(() => { if (gen === c.gen && !codeRequested) requestCode(); }, 4000));
-
-        c.unsub = sock.ev.process(async (events) => { try {
-            if (gen !== c.gen) return; // événement d'un ancien socket
-            if (events['creds.update']) {
-                try { await saveCreds(); } catch (e) { log.error(`[${c.number}] enregistrement des identifiants :`, e.message); }
-            }
-            if (events['connection.update']) await onConnectionUpdate(c, gen, events['connection.update'], requestCode);
-            if (events['messages.upsert']) onMessages(c, events['messages.upsert']);
-            if (events['group-participants.update'] && handlers.onGroupParticipants) {
-                c.groupCache.delete(events['group-participants.update'].id);
-                Promise.resolve(handlers.onGroupParticipants(c, events['group-participants.update'])).catch((e) => log.warn('participants :', e.message));
-            }
-            if (events['groups.update']) for (const g of events['groups.update']) c.groupCache.delete(g.id);
-        } catch (e) { log.error(`[${c.number}] événement WhatsApp :`, e.message); } });
+        try {
+            await client.connectWeb(c.number, webOptions(c));
+        } catch (e) {
+            if (gen !== c.gen) return;
+            closeClient(c);
+            if (c.status === 'logged_out' || c.status === 'replaced') return;
+            retryLater(c, `Connexion impossible (${safeMsg(e)}).`);
+        }
     })();
     try { await c.starting; } finally { c.starting = null; }
 }
 
-async function onConnectionUpdate(c, gen, u, requestCode) {
-    if (u.qr && !c.sock.authState.creds.registered) requestCode();
-    if (u.connection === 'connecting' && c.status !== 'pairing') c.setStatus('connecting');
-    if (u.isNewLogin) {
-        if (c.pairingTimer) { clearTimeout(c.pairingTimer); c.pairingTimer = null; }
-        c.code = null;
-        activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.paired', level: 'success', message: 'Appairage accepté par le téléphone.' });
+// Démarre une liaison (QR ou code) sur une session non liée.
+async function link(c, method) {
+    const { client, gen } = newClient(c);
+    c.method = method;
+    c.linkUntil = c.linkUntil && Date.now() < c.linkUntil ? c.linkUntil : Date.now() + LINK_WINDOW_MS;
+    c.setStatus('connecting', { error: null });
+    setTimer(c, 'window', Math.max(5000, c.linkUntil - Date.now()), () => {
+        if (['qr', 'pairing', 'connecting', 'passkey'].includes(c.status)) expireLink(c, method === 'qr' ? 'Le QR n’a pas été scanné à temps. Générez-en un nouveau.' : 'Le code n’a pas été saisi à temps. Demandez un nouveau code.');
+    });
+    try {
+        await client.connectWeb(c.number, webOptions(c));
+        if (gen !== c.gen || method !== 'code') return;
+        const code = await client.requestPairingCode(c.number, customCode());
+        if (gen !== c.gen) return;
+        c.code = String(code || '').toUpperCase();
+        c.codeExpiresAt = Date.now() + PAIRING_MS;
+        c.setStatus('pairing', { error: null });
+        activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.pairing', message: 'Code de liaison généré.' });
+        setTimer(c, 'code', PAIRING_MS, () => { if (c.status === 'pairing') expireLink(c, 'Le code n’a pas été saisi à temps. Demandez un nouveau code.'); });
+    } catch (e) {
+        if (gen !== c.gen) return;
+        closeClient(c);
+        clearLink(c);
+        const refused = e && e.code === 'PAIRING_CODE_REFUSED';
+        const msg = refused && String(e.serverCode) === '429' ? 'WhatsApp limite les demandes de code : patientez quelques minutes avant de réessayer.'
+            : refused && String(e.serverCode) === '400' ? 'WhatsApp a refusé la demande : vérifiez le numéro (indicatif pays compris).'
+                : e && e.code === 'PAIRING_CODE_NO_RESPONSE' ? 'WhatsApp n’a pas répondu à la demande de code. Réessayez.'
+                    : `Liaison impossible : ${safeMsg(e)}`;
+        c.setStatus('error', { error: msg });
+        throw httpErr(refused ? (String(e.serverCode) === '429' ? 429 : 422) : 502, msg, 'link_failed');
     }
-    if (u.connection === 'open') {
-        clearTimers(c);
-        c.attempts = 0; c.unauthorized = 0; c.replaced = 0; c.code = null;
-        c.connectedAt = Date.now();
-        try { c.waName = c.sock.user && (c.sock.user.name || c.sock.user.verifiedName) || null; } catch (e) { /* ignoré */ }
-        c.setStatus('online', { error: null });
-        activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.online', level: 'success', message: 'Numéro connecté.' });
-        storage.backup(c.number).catch(() => {});
-        return;
-    }
-    if (u.connection !== 'close' || gen !== c.gen) return;
-
-    const err = u.lastDisconnect && u.lastDisconnect.error;
-    const code = err && err.output ? err.output.statusCode : undefined;
-    const creds = c.sock ? c.sock.authState.creds : null;
-    closeSocket(c, 'fermée');
-    if (c.intentional || shuttingDown) { c.setStatus('stopped'); return; }
-
-    const reason = `${code || 'réseau'}${err && err.message ? ` — ${err.message}` : ''}`;
-    // Appairage en cours (identifiants jamais enregistrés) : on attend une nouvelle demande, sans rien effacer.
-    if (!storage.isRegistered(creds)) {
-        if (code === DisconnectReason.restartRequired) return scheduleReconnect(c, 1000, 'redémarrage demandé');
-        if (c.status === 'pairing' || c.status === 'connecting') {
-            c.code = null;
-            c.setStatus('pairing_expired', { error: `Appairage interrompu (${reason}). Demandez un nouveau code.` });
-        }
-        return;
-    }
-    if (code === DisconnectReason.restartRequired) { c.attempts = 0; return scheduleReconnect(c, 800, null); } // 515 après appairage : normal
-    if (code === DisconnectReason.loggedOut || code === 401) {
-        c.unauthorized++;
-        if (c.unauthorized >= (W.logoutConfirmations || 2)) {
-            c.setStatus('logged_out', { error: 'WhatsApp a révoqué cette session (appareil retiré ou déconnecté). Les fichiers sont conservés ; relancez l’appairage pour reconnecter.' });
-            activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.logged_out', level: 'error', message: 'Session révoquée par WhatsApp. Nouvel appairage nécessaire.' });
-            return;
-        }
-        return scheduleReconnect(c, 30000 * c.unauthorized, `401 non confirmé (${reason})`);
-    }
-    if (code === DisconnectReason.connectionReplaced || code === 440) {
-        c.replaced++;
-        if (c.replaced >= 2) { c.setStatus('replaced', { error: 'Une autre application utilise cette session. Fermez-la puis reconnectez depuis KEWA.' }); return; }
-        return scheduleReconnect(c, 60000, 'session ouverte ailleurs');
-    }
-    if (code === DisconnectReason.forbidden || code === 403) { c.setStatus('error', { error: 'WhatsApp refuse l’accès à ce numéro (403).' }); return; }
-    if (code === DisconnectReason.multideviceMismatch) { c.setStatus('error', { error: 'Version multi-appareils incompatible (411). Relancez l’appairage.' }); return; }
-    c.attempts++;
-    activity.record({ ownerId: c.ownerId, number: c.number, type: 'whatsapp.disconnected', level: 'warn', message: `Connexion perdue (${reason}), nouvelle tentative.` });
-    scheduleReconnect(c, backoff(c.attempts), `connexion perdue (${reason})`);
 }
-
-function onMessages(c, { messages, type }) {
-    if (type !== 'notify' || !handlers.onMessage) return;
-    for (const m of messages || []) {
-        try {
-            if (!m || !m.message || !m.key) continue;
-            const jid = m.key.remoteJid || '';
-            if (jid === 'status@broadcast' || jid.endsWith('@newsletter') || jid.endsWith('@broadcast')) continue;
-            if (m.message.protocolMessage || m.message.reactionMessage) continue;
-            const t = textOf(m);
-            if (m.key.fromMe) {
-                if (c.ownIds.has(m.key.id)) continue;
-                if (handlers.onOwnMessage) Promise.resolve(handlers.onOwnMessage(c, m, t)).catch(() => {});
-                continue;
-            }
-            Promise.resolve(handlers.onMessage(c, m, t)).catch((e) => log.warn(`[${c.number}] traitement du message :`, e.message));
-        } catch (e) { log.warn(`[${c.number}] message ignoré :`, e.message); }
-    }
+function restartLink(c) {
+    const method = c.method;
+    link(c, method).catch(() => {});
+}
+function expireLink(c, message) {
+    closeClient(c);
+    clearLink(c);
+    c.linkUntil = 0;
+    c.setStatus('pairing_expired', { error: message });
 }
 
 // ---------- API ----------
@@ -291,67 +384,114 @@ function ensure(number, ownerId) {
     return c;
 }
 function status(number) { const c = get(number); return c ? c.snapshot() : { number: cleanNum(number), status: 'offline' }; }
+function isLinked(number) { return storage.isLinked(storage.readStore(number)); }
+function guard() { if (!processLockOk) throw httpErr(503, 'Un autre processus KEWA gère déjà les sessions WhatsApp sur ce serveur.', 'wa_locked'); }
 
-// Démarre (ou reprend) un numéro. Avec pair=true, renvoie le code d'appairage quand il est prêt.
-async function start(number, ownerId, { pair = false } = {}) {
-    if (!processLockOk) throw httpErr(503, 'Un autre processus KEWA gère déjà les sessions WhatsApp sur ce serveur.', 'wa_locked');
+// Reconnecte un numéro déjà lié.
+async function connect(number, ownerId) {
+    guard();
     const c = ensure(number, ownerId);
-    const creds = storage.readCreds(c.number);
-    if (storage.isRegistered(creds)) {
-        if (c.status === 'online' && c.sock) return c.snapshot();
-        c.unauthorized = 0; c.replaced = 0; c.attempts = 0;
-        await open(c);
-        return c.snapshot();
-    }
-    if (!pair) throw httpErr(409, 'Ce numéro n’est pas encore appairé.', 'not_paired');
-    // Identifiants jamais enregistrés : on repart d'un dossier vierge (ce n'est pas une session valide).
-    if (c.status === 'pairing' && c.sock && c.code && Date.now() - c.codeAt < (W.pairingTimeoutMs || 180000) - 20000) return c.snapshot();
-    closeSocket(c, 'nouvel appairage');
-    clearTimers(c);
-    if (creds) storage.removeSession(c.number, { keepBackup: true });
-    const waitCode = new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(httpErr(504, 'WhatsApp n’a pas fourni de code à temps. Réessayez.', 'pairing_timeout')), 45000);
-        c.codeWaiters.push({ resolve: (v) => { clearTimeout(t); resolve(v); }, reject: (e) => { clearTimeout(t); reject(e); } });
-    });
-    await open(c, { pair: true });
-    await waitCode;
+    if (!isLinked(c.number)) throw httpErr(409, 'Ce numéro n’est pas encore lié : générez un QR ou un code.', 'not_paired');
+    if (c.status === 'online' && c.client) return c.snapshot();
+    c.authFailures = 0; c.attempts = 0;
+    await open(c);
     return c.snapshot();
 }
-// Relance un appairage pour une session révoquée : action explicite de l'utilisateur.
-async function repair(number, ownerId) {
+// Lie un numéro par QR ou par code. Une liaison en cours avec la même méthode est simplement renvoyée.
+async function startLink(number, ownerId, method = 'qr', { fresh = false } = {}) {
+    guard();
+    if (!['qr', 'code'].includes(method)) throw httpErr(400, 'Méthode de liaison inconnue.', 'validation');
     const c = ensure(number, ownerId);
-    closeSocket(c, 'réappairage');
+    if (isLinked(c.number)) {
+        if (c.status === 'logged_out') throw httpErr(409, 'Cette liaison a été révoquée : utilisez « Relier à nouveau ».', 'logged_out');
+        return connect(number, ownerId);
+    }
+    if (!fresh && c.method === method && c.client && ((method === 'qr' && ['qr', 'connecting'].includes(c.status)) || (method === 'code' && c.status === 'pairing' && c.codeExpiresAt - Date.now() > 20000))) return c.snapshot();
     clearTimers(c);
+    c.intentional = false;
+    c.linkUntil = 0; c.qrCycles = 0;
+    await link(c, method);
+    return c.snapshot();
+}
+// Nouvelle liaison d'un numéro dont la liaison a été révoquée : action explicite de l'utilisateur.
+async function relink(number, ownerId, method = 'qr') {
+    guard();
+    const c = ensure(number, ownerId);
+    if (c.status === 'online' && c.client) throw httpErr(409, 'Ce numéro est connecté : aucune nouvelle liaison n’est nécessaire.', 'already_linked');
+    closeClient(c);
+    clearTimers(c);
+    clearLink(c);
     storage.removeSession(c.number, { keepBackup: false });
-    c.unauthorized = 0; c.replaced = 0; c.attempts = 0;
-    return start(number, ownerId, { pair: true });
+    c.linked = false;
+    c.authFailures = 0; c.attempts = 0;
+    return startLink(number, ownerId, method);
+}
+// Passkey : réponse signée par l'authentificateur de l'utilisateur, puis confirmation du code affiché.
+async function passkeyResponse(number, assertion) {
+    const c = get(number);
+    if (!c || !c.client || !c.passkey || c.passkey.step !== 'request') throw httpErr(409, 'Aucune demande de passkey en attente.', 'passkey_not_pending');
+    try {
+        await c.client.sendPasskeyResponse(assertion);
+        c.passkey = { step: 'waiting' };
+        c.setStatus('passkey', { error: null });
+    } catch (e) {
+        c.passkey = { step: 'error', error: `Passkey refusée : ${safeMsg(e)}` };
+        c.publish();
+        throw httpErr(e && e.code === 'PASSKEY_REFUSED' ? 403 : 400, c.passkey.error, 'passkey_failed');
+    }
+    return c.snapshot();
+}
+async function passkeyConfirm(number, accept) {
+    const c = get(number);
+    if (!c || !c.client || !c.passkey || c.passkey.step !== 'confirm') throw httpErr(409, 'Aucun code de passkey à confirmer.', 'passkey_not_ready');
+    if (!accept) {
+        const method = c.method || 'qr';
+        c.passkey = null;
+        await startLink(number, c.ownerId, method).catch(() => {});
+        c.setStatus(c.status, { error: 'Liaison par passkey annulée : les codes ne correspondaient pas.' });
+        return c.snapshot();
+    }
+    try {
+        await c.client.sendPasskeyConfirmation();
+        c.passkey = { step: 'confirmed' };
+        c.setStatus('linking', { error: null });
+    } catch (e) {
+        c.passkey = { step: 'error', error: `Confirmation refusée : ${safeMsg(e)}` };
+        c.publish();
+        throw httpErr(400, c.passkey.error, 'passkey_failed');
+    }
+    return c.snapshot();
 }
 async function stop(number) {
     const c = get(number);
     if (!c) return;
     c.intentional = true;
     clearTimers(c);
-    closeSocket(c, 'arrêt demandé');
-    c.code = null;
-    c.setStatus('stopped');
+    clearLink(c);
+    closeClient(c);
+    c.setStatus(isLinked(c.number) ? 'stopped' : 'unpaired');
 }
-// Retrait définitif du numéro (action utilisateur) : déconnexion côté WhatsApp puis suppression des fichiers.
+// Retrait définitif du numéro (action utilisateur) : déliaison côté WhatsApp puis suppression des fichiers.
 async function remove(number) {
     const c = get(number);
     if (c) {
         c.intentional = true;
         clearTimers(c);
-        if (c.sock && c.status === 'online') { try { await Promise.race([c.sock.logout('Retiré depuis KEWA'), sleep(8000)]); } catch (e) { /* déjà fermé */ } }
-        closeSocket(c, 'retiré');
+        if (c.client && c.status === 'online') { try { await Promise.race([c.client.logout(), sleep(8000)]); } catch (e) { /* déjà délié */ } }
+        closeClient(c);
         conns.delete(c.number);
     }
     storage.removeSession(cleanNum(number));
 }
 
-// Envoi avec limitation par numéro (protège contre les envois massifs et les blocages WhatsApp).
-async function send(number, jid, content, opts = {}) {
+function onlineClient(number) {
     const c = get(number);
-    if (!c || !c.sock || c.status !== 'online') throw httpErr(409, 'Numéro hors ligne.', 'offline');
+    if (!c || !c.client || c.status !== 'online') throw httpErr(409, 'Numéro hors ligne.', 'offline');
+    return c;
+}
+// Envoi texte avec limitation par numéro. opts : { mentions, quoted: { id, sender }, ai }.
+async function send(number, jid, content, opts = {}) {
+    const c = onlineClient(number);
     const limit = W.sendsPerMinute || 25;
     for (let i = 0; i < 30; i++) {
         const now = Date.now();
@@ -360,82 +500,99 @@ async function send(number, jid, content, opts = {}) {
         await sleep(1000);
     }
     c.sent.push(Date.now());
-    const msg = await c.sock.sendMessage(jid, content, opts);
-    if (msg && msg.key && msg.key.id) { c.ownIds.add(msg.key.id); if (c.ownIds.size > 3000) c.ownIds.delete(c.ownIds.values().next().value); }
-    return msg;
+    const id = generateMessageId();
+    c.ownIds.set(id, 1);
+    const o = { id };
+    if (content.mentions && content.mentions.length) o.mentions = content.mentions;
+    if (opts.quoted && opts.quoted.id) o.contextInfo = { quotedMessageId: opts.quoted.id, participant: opts.quoted.sender || jid, remoteJid: jid };
+    // Libellé IA (discussions privées) : même nœud de stanza que l'application officielle pour les agents d'entreprise.
+    if (content.ai && /@(s\.whatsapp\.net|lid)$/.test(jid)) o.additionalNodes = [{ tag: 'bot', attrs: { biz_bot: '1' } }];
+    await c.client.sendText(jid, String(content.text || ''), o);
+    return { id };
 }
 async function typing(number, jid, on = true) {
     const c = get(number);
-    if (!c || !c.sock || c.status !== 'online') return;
-    try { await c.sock.sendPresenceUpdate(on ? 'composing' : 'paused', jid); } catch (e) { /* facultatif */ }
-}
-async function groupMeta(number, jid) {
-    const c = get(number);
-    if (!c || !c.sock || c.status !== 'online') return null;
-    return c.groupCache.wrap(jid, async () => c.sock.groupMetadata(jid));
-}
-async function groups(number) {
-    const c = get(number);
-    if (!c || !c.sock || c.status !== 'online') throw httpErr(409, 'Le numéro doit être en ligne pour lister ses groupes.', 'offline');
-    return c.groupCache.wrap('__all', async () => {
-        const all = await c.sock.groupFetchAllParticipating();
-        const me = jidNormalizedUser(c.sock.user && c.sock.user.id);
-        const meLid = c.sock.user && c.sock.user.lid ? jidNormalizedUser(c.sock.user.lid) : null;
-        return Object.values(all || {}).map((g) => {
-            const self = (g.participants || []).find((p) => [me, meLid].includes(jidNormalizedUser(p.id)) || [me, meLid].includes(p.phoneNumber && jidNormalizedUser(p.phoneNumber)));
-            return { id: g.id, subject: g.subject || 'Groupe', size: (g.participants || []).length, botAdmin: !!(self && self.admin) };
-        }).sort((a, b) => a.subject.localeCompare(b.subject));
-    });
-}
-async function moderate(number, action, jid, payload) {
-    const c = get(number);
-    if (!c || !c.sock || c.status !== 'online') throw httpErr(409, 'Numéro hors ligne.', 'offline');
-    if (action === 'delete') return c.sock.sendMessage(jid, { delete: payload });
-    if (action === 'remove') return c.sock.groupParticipantsUpdate(jid, [payload], 'remove');
-    throw new Error('action inconnue');
+    if (!c || !c.client || c.status !== 'online') return;
+    try { c.client.setChatPresence(jid, on ? 'composing' : 'paused'); } catch (e) { /* facultatif */ }
 }
 function selfIds(number) {
     const c = get(number);
-    if (!c || !c.sock || !c.sock.user) return [];
-    return [c.sock.user.id, c.sock.user.lid].filter(Boolean).map((j) => jidNormalizedUser(j));
+    const me = c && c.client && c.client.store && c.client.store.me;
+    if (!me) return [];
+    return [me.id, me.lid].filter(Boolean).map(bareJid);
+}
+const isSelf = (ids, jid) => ids.some((x) => jidUser(x) === jidUser(jid));
+function participantView(p) {
+    return { id: bareJid(p.jid || p.id), phoneNumber: p.phoneNumber ? bareJid(p.phoneNumber) : null, lid: p.lid ? bareJid(p.lid) : null, admin: !!(p.isAdmin || p.isSuperAdmin) };
+}
+async function groupMeta(number, jid) {
+    const c = get(number);
+    if (!c || !c.client || c.status !== 'online') return null;
+    return c.groupCache.wrap(jid, async () => {
+        const g = await c.client.getGroupMetadata(jid);
+        return g ? { id: g.jid || jid, subject: g.subject || 'Groupe', participants: (g.participants || []).map(participantView) } : null;
+    });
+}
+async function groups(number) {
+    const c = get(number);
+    if (!c || !c.client || c.status !== 'online') throw httpErr(409, 'Le numéro doit être en ligne pour lister ses groupes.', 'offline');
+    return c.groupCache.wrap('__all', async () => {
+        const all = await c.client.fetchAllGroups();
+        const me = selfIds(number);
+        return (all || []).map((g) => {
+            const parts = (g.participants || []).map(participantView);
+            const self = parts.find((p) => isSelf(me, p.id) || (p.phoneNumber && isSelf(me, p.phoneNumber)) || (p.lid && isSelf(me, p.lid)));
+            return { id: g.jid, subject: g.subject || 'Groupe', size: g.size || parts.length, botAdmin: !!(self && self.admin) };
+        }).sort((a, b) => a.subject.localeCompare(b.subject));
+    });
+}
+// Modération de groupe : suppression d'un message d'un membre (révocation administrateur) ou retrait du membre.
+async function moderate(number, action, groupJid, payload) {
+    const c = onlineClient(number);
+    if (action === 'delete') {
+        const key = { remoteJid: groupJid, fromMe: false, id: payload.id, participant: payload.sender };
+        const bytes = MessageProto.encodeMessage('protocol', MessageProto.encodeProtocolMessage({ type: MessageProto.PROTOCOL_MSG_REVOKE, key }));
+        return c.client.sendRawMessage(groupJid, bytes, { type: 'text', edit: '8' });
+    }
+    if (action === 'remove') { c.groupCache.delete(groupJid); return c.client.removeGroupParticipants(groupJid, [payload]); }
+    throw new Error('action inconnue');
 }
 
-// Restauration au démarrage : uniquement les numéros connus en base dont la session locale est appairée.
+// Restauration au démarrage : uniquement les numéros connus en base dont la session locale est liée.
 async function restoreAll() {
     const lock = storage.acquireProcessLock();
-    if (!lock.ok) { processLockOk = false; log.error(`Sessions WhatsApp déjà utilisées par le processus ${lock.pid} : restauration annulée (évite les conflits 440).`); return 0; }
-    storage.migrateLegacyLayout();
+    if (!lock.ok) { processLockOk = false; log.error(`Sessions WhatsApp déjà utilisées par le processus ${lock.pid} : restauration annulée (évite les déconnexions mutuelles).`); return 0; }
     let rows = [];
     try { rows = (await db.run(db.from('connections').select('number,owner_id,status'), 'wa.restore')) || []; }
-    catch (e) { log.error('Restauration des numéros impossible (Supabase) :', e.message); return 0; }
-    const local = new Set(storage.listLocal());
-    const todo = rows.filter((r) => local.has(r.number) && r.status !== 'stopped' && storage.isRegistered(storage.readCreds(r.number)));
-    for (const r of rows) if (!todo.includes(r)) { const c = ensure(r.number, r.owner_id); c.status = r.status === 'logged_out' ? 'logged_out' : r.status === 'stopped' ? 'stopped' : (local.has(r.number) ? 'offline' : 'offline'); }
-    const orphans = [...local].filter((n) => !rows.some((r) => r.number === n));
-    if (orphans.length) log.warn(`${orphans.length} session(s) locale(s) sans propriétaire en base, conservée(s) sans démarrage : ${orphans.join(', ')}`);
+    catch (e) { log.error('Restauration des numéros impossible (Supabase) :', safeMsg(e)); return 0; }
+    const linked = new Set(storage.listLinked());
+    const todo = rows.filter((r) => linked.has(r.number) && !['stopped', 'logged_out'].includes(r.status));
+    for (const r of rows) if (!todo.includes(r)) { const c = ensure(r.number, r.owner_id); c.status = linked.has(r.number) ? (r.status === 'logged_out' ? 'logged_out' : r.status === 'stopped' ? 'stopped' : 'offline') : 'unpaired'; }
+    const orphans = [...linked].filter((n) => !rows.some((r) => r.number === n));
+    if (orphans.length) log.warn(`${orphans.length} session(s) locale(s) sans propriétaire en base, conservée(s) sans démarrage.`);
     const conc = Math.max(1, W.restoreConcurrency || 2);
     let i = 0;
     const worker = async () => {
         while (i < todo.length && !shuttingDown) {
             const r = todo[i++];
-            try { await open(ensure(r.number, r.owner_id)); } catch (e) { log.warn(`[${r.number}] restauration :`, e.message); }
+            try { await open(ensure(r.number, r.owner_id)); } catch (e) { log.warn(`[${r.number}] restauration :`, safeMsg(e)); }
             await sleep(W.restoreSpacingMs || 1500);
         }
     };
     await Promise.all(Array.from({ length: conc }, worker));
-    if (todo.length) log.info(`WhatsApp : ${todo.length} numéro(s) en cours de reconnexion.`);
-    // Sauvegarde périodique légère (uniquement si creds.json a changé).
+    if (todo.length) log.info(`WhatsApp (Whalibmob) : ${todo.length} numéro(s) en cours de reconnexion.`);
+    // Copie chiffrée légère du fichier de liaison (seulement s'il a changé).
     unrefTimer(setInterval(() => { for (const c of conns.values()) if (c.status === 'online') storage.backup(c.number).catch(() => {}); }, 6 * 3600000));
     return todo.length;
 }
 
 async function shutdown() {
     shuttingDown = true;
-    for (const c of conns.values()) { clearTimers(c); closeSocket(c, 'arrêt du serveur'); }
+    for (const c of conns.values()) { clearTimers(c); closeClient(c); }
 }
 
 function setHandlers(h) { handlers = { ...handlers, ...h }; }
 function forOwner(ownerId) { return [...conns.values()].filter((c) => c.ownerId === String(ownerId)).map((c) => c.snapshot()); }
 function summary() { const s = {}; for (const c of conns.values()) s[c.status] = (s[c.status] || 0) + 1; return s; }
 
-module.exports = { start, repair, stop, remove, status, get, send, typing, groups, groupMeta, moderate, selfIds, restoreAll, shutdown, setHandlers, forOwner, summary, textOf };
+module.exports = { connect, startLink, relink, passkeyResponse, passkeyConfirm, stop, remove, status, isLinked, get, send, typing, groups, groupMeta, moderate, selfIds, restoreAll, shutdown, setHandlers, forOwner, summary };

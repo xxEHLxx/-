@@ -236,7 +236,11 @@ function show(view, layout, opts = {}) {
       } else app.appendChild(view);
     }
   };
-  if (document.startViewTransition && !reducedMotion()) document.startViewTransition(swap); else swap();
+  if (document.startViewTransition && !reducedMotion()) {
+    // Une transition interrompue (redimensionnement, navigation rapide) n'est pas une erreur : le contenu est déjà en place.
+    const vt = document.startViewTransition(swap);
+    if (vt.ready && vt.ready.catch) vt.ready.catch(() => {});
+  } else swap();
 }
 
 function navigate(path, { replace = false } = {}) {

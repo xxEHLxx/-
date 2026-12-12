@@ -1,10 +1,9 @@
-// Page publique d'un agent (/agents/prenom) : présentation animée, identité, compétences, exemples, adoption guidée.
+// Page publique d'un agent (/agents/kewa-scout) : présentation animée, identité, compétences, exemples, adoption guidée.
 // Les consignes privées de l'agent ne sont jamais envoyées par l'API publique.
 import { h, icon, link, api, store, can, go, busy, modal, toast, toastError, num, ago, vocab, copy, confirmDialog } from '../core.js';
 import { stars, tag, PUB, VIS, field, input, toggle, select, textarea } from '../ui.js';
 import { stage } from '../stage.js';
 
-const ORIGIN = { province: 'Province', city: 'Ville', quarter: 'Quartier', park: 'Parc national', water: 'Fleuve, lac ou lagune', fauna: 'Faune', flora: 'Flore', culture: 'Patrimoine culturel', language: 'Langue' };
 const RISK = { low: ['Faible', 'risk-low'], medium: ['Modéré', 'risk-medium'], high: ['Élevé', 'risk-high'] };
 const REPLY = { always: 'Toujours', business_hours: 'Pendant les horaires', outside_hours: 'Hors horaires' };
 
@@ -12,6 +11,8 @@ export default async function agentPage(ctx) {
   const share = ctx.query.get('share');
   const { agent: a } = await api(`/api/marketplace/agents/${encodeURIComponent(ctx.params.slug)}${share ? `?share=${encodeURIComponent(share)}` : ''}`);
   const cat = a.category ? vocab('category', a.category) : null;
+  // Ancienne adresse (agent renommé) : l'adresse affichée devient l'adresse actuelle.
+  if (a.slug && a.slug !== ctx.params.slug) history.replaceState(history.state, '', `/agents/${a.slug}${location.search}`);
 
   const favBtn = store.user ? h('button.btn.fav-btn', { 'aria-pressed': String(a.favorite), on: { click: async (e) => {
     const b = e.currentTarget; const on = b.getAttribute('aria-pressed') !== 'true';
@@ -19,7 +20,7 @@ export default async function agentPage(ctx) {
   } } }, icon('heart', 's'), h('span', a.favorite ? 'Dans vos favoris' : 'Ajouter aux favoris')) : null;
 
   const persona = a.persona || {};
-  const first = persona.firstName || a.name;
+  const first = a.name;
   const installBtn = h('button.btn.primary.lg.block', { on: { click: () => store.user ? installDialog(a, share) : go(`/inscription?next=${encodeURIComponent(location.pathname + location.search)}`) } }, icon('plus', 's'), a.installed.length ? `Adopter ${first} à nouveau` : `Adopter ${first}`);
   const canInstall = a.status === 'published' || a.isOwner || (a.visibility === 'shared' && share);
 
@@ -38,9 +39,7 @@ export default async function agentPage(ctx) {
       favBtn,
       a.installed.length ? h('div.stack.s', h('span.small.faint', 'Déjà dans votre espace :'), a.installed.map((i) => link(`/mes-agents/${i.id}`, { class: 'btn sm' }, icon('layers', 's'), `Version ${i.version} · ${i.status === 'active' ? 'actif' : i.status === 'paused' ? 'suspendu' : 'à configurer'}`))) : null,
       a.isOwner ? link(`/atelier/${a.id}`, { class: 'btn' }, icon('edit', 's'), 'Modifier dans l’atelier') : null,
-      a.isOwner && a.visibility === 'shared' && share ? h('button.btn.ghost', { on: { click: () => copy(location.href) } }, icon('link', 's'), 'Copier le lien de partage') : null)),
-    !persona.firstName && a.identity && a.identity.origin ? h('div.card', h('div.stack.s', h('span.small.faint', 'Origine du nom'), h('div.origin', icon('compass', 's'), `${a.identity.origin}${a.identity.originType ? ` · ${ORIGIN[a.identity.originType] || ''}` : ''}`),
-      a.identity.rationale ? h('p.small.muted', a.identity.rationale) : null, a.identity.previousLabel ? h('p.tiny.faint', `Anciennement « ${a.identity.previousLabel} »`) : null)) : null);
+      a.isOwner && a.visibility === 'shared' && share ? h('button.btn.ghost', { on: { click: () => copy(location.href) } }, icon('link', 's'), 'Copier le lien de partage') : null)));
 
   const p = a.params || {};
   const examples = (a.examples || []).filter((e) => e && e.client && e.agent);
@@ -48,7 +47,8 @@ export default async function agentPage(ctx) {
     section(`Qui est ${first} ?`, h('div.stack.s',
       h('p', a.description),
       persona.specialty ? h('p', h('strong', 'Spécialité : '), persona.specialty) : null,
-      persona.community || persona.meaning ? h('div.origin', icon('compass', 's'), [persona.community ? `Prénom d’origine ${persona.community}` : null, persona.meaning ? `signifie « ${persona.meaning} »` : null].filter(Boolean).join(' · ')) : null)),
+      persona.role ? h('p', h('strong', 'Rôle : '), persona.role) : null,
+      persona.style ? h('p', h('strong', 'Style de communication : '), persona.style) : null)),
     section('Mission', h('p', a.mission || a.description)),
     (persona.skills || []).length ? section('Compétences', h('div.chips', persona.skills.map((x) => h('span.tag.brand', icon('check', 's'), x)))) : null,
     examples.length ? section('Exemples d’échanges', h('p.small.faint', 'Exemples illustratifs du style de l’agent, et non de vraies conversations.'),

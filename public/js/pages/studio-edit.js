@@ -1,8 +1,7 @@
 // Atelier : conception d'un agent avec l'IA (besoin → configuration + identité), édition, amélioration, publication.
 import { h, icon, link, api, stream, go, busy, modal, toast, toastError, copy, ago, vocab, store, can, fill, add, clear } from '../core.js';
-import { pageHead, avatar, tag, PUB, VIS, field, input, textarea, select, seg, toggle, listEditor, empty, errorBox } from '../ui.js';
+import { pageHead, avatar, tag, PUB, VIS, field, input, textarea, select, seg, toggle, listEditor, empty, errorBox, brandName } from '../ui.js';
 
-const ORIGIN = { province: 'Province', city: 'Ville', quarter: 'Quartier', park: 'Parc national', water: 'Eau', fauna: 'Faune', flora: 'Flore', culture: 'Culture', language: 'Langue' };
 const STYLE = [['court', 'Court'], ['équilibré', 'Équilibré'], ['détaillé', 'Détaillé']];
 const REPLY = [['always', 'Toujours'], ['business_hours', 'Pendant les horaires'], ['outside_hours', 'Hors horaires']];
 
@@ -22,11 +21,11 @@ export default async function studioEdit(ctx) {
     limits: { dailyReplies: 300, forbidden: [], notes: [], ...(agent.limits || {}) }, params: { temperature: 0.6, maxReplyChars: 900, replyMode: 'always', ...(agent.params || {}) },
     extraFields: (agent.config_schema || []).filter((x) => !(kinds[agent.kind] ? kinds[agent.kind].configKeys : []).includes(x.key)).map((x) => ({ key: x.key, label: x.label, type: x.type, hint: x.hint || '' })),
     icon: agent.icon || { glyph: 'spark', palette: 'foret' }, model: agent.model || '', knowledgeHint: agent.knowledge_hint || '',
-    identity: agent.identity ? { origin: agent.identity.origin, origin_type: agent.identity.originType, rationale: agent.identity.rationale } : null
+    persona: { ...(agent.persona || {}) }
   } : {
     name: '', tagline: '', description: '', mission: '', kind: 'custom', category: '', capabilities: [], tools: ['knowledge_search', 'handoff_human'], groups: false,
     personality: { tone: '', traits: [], greeting: '', style: 'équilibré', signature: '' }, instructions: '', limits: { dailyReplies: 300, forbidden: [], notes: [] },
-    params: { temperature: 0.6, maxReplyChars: 900, replyMode: 'always' }, extraFields: [], icon: { glyph: 'spark', palette: 'foret' }, model: '', knowledgeHint: '', identity: null
+    params: { temperature: 0.6, maxReplyChars: 900, replyMode: 'always' }, extraFields: [], icon: { glyph: 'spark', palette: 'foret' }, model: '', knowledgeHint: '', persona: {}
   };
 
   const root = h('div');
@@ -70,10 +69,10 @@ export default async function studioEdit(ctx) {
   }
   function applyIdentity(p) {
     f.name = p.label; f.tagline = p.tagline || f.tagline;
+    if (p.persona) f.persona = { ...f.persona, ...p.persona };
     if (p.description && !f.description) f.description = p.description;
     if (p.personality) f.personality = { ...f.personality, ...Object.fromEntries(Object.entries(p.personality).filter(([, v]) => v && (!Array.isArray(v) || v.length))) };
     if (p.icon) f.icon = { glyph: p.icon.glyph || f.icon.glyph, palette: p.icon.palette || f.icon.palette };
-    f.identity = { origin: p.origin, origin_type: p.origin_type, rationale: p.rationale };
   }
 
   // ---------- Éditeur ----------
@@ -81,7 +80,9 @@ export default async function studioEdit(ctx) {
   function renderEditor() {
     readers = {};
     const bind = (key, control, read) => { readers[key] = () => read(control); return control; };
-    const name = bind('name', input({ value: f.name, maxlength: 40 }), (c) => { f.name = c.value.trim(); });
+    const nameField = brandName(f.persona.codename || f.name, (meta.nameSuggestions || {})[f.kind] || []);
+    readers.name = () => { f.name = nameField.full(); f.persona = { ...f.persona, codename: nameField.word() }; };
+    const name = nameField.el;
     const tagline = bind('tagline', input({ value: f.tagline, maxlength: 90 }), (c) => { f.tagline = c.value.trim(); });
     const description = bind('description', textarea({ value: f.description, rows: 3, maxlength: 800 }), (c) => { f.description = c.value.trim(); });
     const mission = bind('mission', textarea({ value: f.mission, rows: 3, maxlength: 600 }), (c) => { f.mission = c.value.trim(); });
@@ -127,13 +128,10 @@ export default async function studioEdit(ctx) {
     const glyphs = h('div.chips', meta.glyphs.map((g) => h('button.chip', { type: 'button', 'aria-pressed': String(f.icon.glyph === g), 'aria-label': g, on: { click: (e) => { f.icon.glyph = g; for (const c of glyphs.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); paintPreview(); } } }, icon(g, 's'))));
     const palettes = h('div.chips', meta.palettes.map((p) => h('button.chip', { type: 'button', 'aria-pressed': String(f.icon.palette === p), on: { click: (e) => { f.icon.palette = p; for (const c of palettes.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); paintPreview(); } } }, h('span.avatar.s', { class: `pal-${p}`, style: { width: '18px', height: '18px', 'border-radius': '6px' } }), p)));
 
-    const ident = f.identity && f.identity.origin ? h('div.origin', icon('compass', 's'), `${f.identity.origin}${f.identity.origin_type ? ` · ${ORIGIN[f.identity.origin_type] || ''}` : ''}`) : null;
-
     fill(editorBox, h('div.layout-2',
       h('div.stack.l',
-        h('div.card', h('div.card-head', h('h2', 'Identité'), meta.ai ? h('button.btn.sm', { on: { click: identityDialog } }, icon('spark', 's'), 'Autres propositions') : null),
-          h('div.row.top', preview, h('div', { style: { flex: '1', 'min-width': '220px' } }, field({ label: 'Nom', control: name, required: true }), field({ label: 'Accroche', control: tagline }))),
-          ident, f.identity && f.identity.rationale ? h('p.small.muted', { style: { 'margin-top': '6px' } }, f.identity.rationale) : null,
+        h('div.card', h('div.card-head', h('h2', 'Identité'), h('button.btn.sm', { on: { click: identityDialog } }, icon('spark', 's'), 'Proposer des noms')),
+          h('div.row.top', preview, h('div', { style: { flex: '1', 'min-width': '220px' } }, field({ label: 'Nom de l’agent', control: name, required: true, hint: 'KEWA + un mot anglais court, unique, lié à la mission (ex. KEWA Scout).' }), field({ label: 'Accroche', control: tagline }))),
           h('div', { style: { height: '10px' } }), field({ label: 'Pictogramme', control: glyphs }), field({ label: 'Couleurs', control: palettes })),
         h('div.card', h('h2', { style: { 'margin-bottom': '14px' } }, 'Mission et description'),
           field({ label: 'Mission', control: mission, required: true, hint: 'Ce que l’agent doit accomplir, en une ou deux phrases.' }),
@@ -161,7 +159,8 @@ export default async function studioEdit(ctx) {
     let bump = 'minor';
     async function save() {
       collect();
-      const body = { ...f, limits: f.limits, extraFields: f.extraFields, identity: f.identity || undefined, model: f.model || null, changelog: changelog.value, bump };
+      if (!/^KEWA [A-Z][a-z]{2,9}$/.test(f.name)) throw new Error('Choisissez le nom de l’agent : KEWA + un mot anglais de 3 à 10 lettres.');
+      const body = { ...f, limits: f.limits, extraFields: f.extraFields, model: f.model || null, changelog: changelog.value, bump };
       if (agent) { await api(`/api/studio/agents/${agent.id}`, { method: 'PATCH', body }); toast('Nouvelle version enregistrée.', 'ok'); ctx.rerender(); }
       else { const r = await api('/api/studio/agents', { method: 'POST', body }); toast('Agent créé. Installez-le pour le tester.', 'ok'); go(`/atelier/${r.agent.id}`); }
     }
@@ -197,12 +196,12 @@ export default async function studioEdit(ctx) {
   async function identityDialog() {
     collect();
     const box = h('div', h('div.skeleton', { style: { height: '160px' } }));
-    const m = modal({ title: 'Propositions d’identité', wide: true, body: box });
+    const m = modal({ title: 'Noms disponibles', wide: true, body: box });
     try {
-      const { proposals } = await api('/api/studio/identity', { method: 'POST', body: { functional: (kinds[f.kind] || {}).functional || 'Agent personnalisé', mission: f.mission || f.description || 'Agent WhatsApp', count: 4 } });
+      const { proposals } = await api('/api/studio/identity', { method: 'POST', body: { kind: f.kind, functional: (kinds[f.kind] || {}).functional || 'Agent personnalisé', mission: f.mission || f.description || 'Agent WhatsApp', count: 4 } });
       fill(box, proposals.length ? h('div.grid.cols-2', proposals.map((p) => h('div.card.tight.link', { role: 'button', tabindex: '0', on: { click: () => choose(p), keydown: (e) => { if (e.key === 'Enter') choose(p); } } },
-        h('div.row', avatar(p.icon && p.icon.glyph ? p.icon : f.icon, 's'), h('div', h('strong', p.label), h('div.small.muted', p.tagline || ''))),
-        p.origin ? h('div.origin', { style: { 'margin-top': '8px' } }, icon('compass', 's'), p.origin) : null, p.rationale ? h('p.tiny.faint', { style: { 'margin-top': '6px' } }, p.rationale) : null)))
+        h('div.row', avatar(p.icon && p.icon.glyph ? p.icon : f.icon, 's'), h('div.min0', h('strong', p.label), h('div.small.muted', p.tagline || ''))),
+        p.persona && p.persona.specialty ? h('p.tiny.faint', p.persona.specialty) : null)))
         : h('p.muted', 'Aucune proposition unique pour le moment. Réessayez.'));
     } catch (e) { fill(box, errorBox(e)); }
     async function choose(p) {
@@ -239,15 +238,15 @@ export default async function studioEdit(ctx) {
       e.preventDefault();
       if (!q.value.trim() || ctrl) return;
       collect();
-      out.textContent = ''; ctrl = new AbortController(); ask.classList.add('loading');
-      try {
+      out.textContent = ''; ctrl = new AbortController();
+      await busy(ask, async () => { try {
         await stream('/api/studio/coach', { question: q.value, draft: { name: f.name, kind: f.kind, mission: f.mission, tools: f.tools, instructions: f.instructions.slice(0, 3000), personality: f.personality } }, (ev, d) => {
           if (ev === 'delta') out.textContent += d.text;
           if (ev === 'error') out.textContent += `\n\n${d.error}`;
           if (ev === 'done' && d.truncated) out.textContent += '\n\n(réponse incomplète)';
         }, ctrl.signal);
       } catch (x) { if (x.name !== 'AbortError') toastError(x); }
-      finally { ctrl = null; ask.classList.remove('loading'); }
+      finally { ctrl = null; } }, 'Réflexion…');
     };
     return h('div.card', h('h3', { style: { 'margin-bottom': '8px' } }, 'Conseiller IA'), h('p.tiny.faint', { style: { 'margin-bottom': '10px' } }, 'Posez une question sur la conception de l’agent : réponse en direct.'),
       h('form.stack.s', { on: { submit } }, q, ask), out);

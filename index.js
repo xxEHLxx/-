@@ -13,13 +13,6 @@ if (process.argv.includes('--print-schema')) {
     process.exit(0);
 }
 
-// Baileys importe node:sqlite (expérimental) : on masque uniquement cet avertissement.
-const emitWarning = process.emitWarning;
-process.emitWarning = function (warning, ...args) {
-    const type = typeof args[0] === 'string' ? args[0] : args[0] && args[0].type;
-    if (type === 'ExperimentalWarning' && /sqlite/i.test(String(warning && warning.message ? warning.message : warning))) return;
-    return emitWarning.call(process, warning, ...args);
-};
 process.umask(0o077);
 
 const express = require('express');
@@ -115,7 +108,8 @@ app.get('*', (req, res, next) => {
     if (req.path.includes('.') || req.path.startsWith('/api/')) return next();
     res.set('Cache-Control', 'no-cache');
     // Pages publiques des agents : titre, description, aperçus de partage et données structurées côté serveur.
-    seo.page(req, indexHtml).then((html) => res.type('html').send(html)).catch(next);
+    // Ancienne adresse d'un agent renommé : redirection permanente vers son adresse actuelle.
+    seo.canonicalAgentPath(req.path).then((to) => (to ? res.redirect(301, to) : seo.page(req, indexHtml).then((html) => res.type('html').send(html)))).catch(next);
 });
 app.use((_req, res) => res.status(404).send('Introuvable.'));
 app.use(http.errorHandler);
@@ -135,16 +129,17 @@ async function boot() {
     await auth.svc.syncAdmins().catch((e) => log.warn('Synchronisation des administrateurs :', e.message));
     identity.registerItems('tool', Object.fromEntries(Object.entries(registry.TOOLS).map(([k, t]) => [k, { functional: t.functional, role: t.role }])));
     await catalog.seed().catch((e) => log.error('Catalogue officiel non initialisé :', e.message));
+    // Noms de marque « KEWA + mot anglais » (sans IA si elle n'est pas configurée), puis avatars persistants.
+    await catalog.ensureOfficialPersonas().catch((e) => log.warn('Noms des agents reportés :', e.message));
     await catalog.ensureVisuals().catch((e) => log.warn('Avatars des agents reportés :', e.message));
     runtime.start();
     activity.startCleanup();
     await manager.restoreAll().catch((e) => log.error('Restauration WhatsApp :', e.message));
-    // Identités gabonaises générées en arrière-plan (sans bloquer le service).
+    // Identités de plateforme générées en arrière-plan (sans bloquer le service).
     if (ai.configured() && settings.identity.autoGenerate !== false) {
         (async () => {
             await sleep(3000);
             await identity.ensurePlatform().catch((e) => log.warn('Identités de plateforme reportées :', e.message));
-            await catalog.ensureOfficialPersonas().catch((e) => log.warn('Personas des agents reportées :', e.message));
         })();
     } else if (!ai.configured()) log.warn('Clé FreeModel absente (ai.apiKey) : les agents et le moteur d’identité restent inactifs.');
 }

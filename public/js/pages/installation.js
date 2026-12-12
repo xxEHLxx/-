@@ -151,7 +151,7 @@ export default async function installation(ctx) {
         h('div.timeline-icon', { class: it.enabled ? '' : 'warn' }, icon(it.kind === 'product' ? 'bag' : it.kind === 'service' ? 'spark' : it.kind === 'policy' ? 'shield' : 'book')),
         h('div.li-main', h('div.li-title', it.title), h('div.li-meta', `${KNOW_KINDS[it.kind]}${it.data && it.data.price !== undefined ? ` · ${it.data.price}` : ''}${it.enabled ? '' : ' · désactivée'}`), it.content ? h('p.small.muted', it.content.slice(0, 180)) : null),
         h('button.btn.ghost.sm.icon-only', { 'aria-label': 'Modifier', on: { click: () => editItem(it) } }, icon('edit', 's')),
-        h('button.btn.ghost.sm.icon-only', { 'aria-label': 'Supprimer', on: { click: async () => { if (!(await confirmDialog({ title: 'Supprimer cette connaissance ?', message: it.title, confirm: 'Supprimer', danger: true }))) return; try { await api(`/api/installations/${id}/knowledge/${it.id}`, { method: 'DELETE' }); load(); reload(); } catch (e) { toastError(e); } } } }, icon('trash', 's')))))
+        h('button.btn.ghost.sm.icon-only', { 'aria-label': 'Supprimer', on: { click: async (e) => { const btn = e.currentTarget; if (!(await confirmDialog({ title: 'Supprimer cette connaissance ?', message: it.title, confirm: 'Supprimer', danger: true }))) return; busy(btn, async () => { await api(`/api/installations/${id}/knowledge/${it.id}`, { method: 'DELETE' }); load(); reload(); }); } } }, icon('trash', 's')))))
         : empty({ icon: 'book', title: 'Aucune connaissance', text: inst.knowledgeHint || 'Ajoutez ce que l’agent doit savoir : produits, prix, questions fréquentes, règles.' }));
     };
     function editItem(it) {
@@ -225,8 +225,8 @@ export default async function installation(ctx) {
       log.appendChild(h('div.bubble.in', text));
       const typing = h('div.bubble.out.typing', h('i'), h('i'), h('i'));
       log.appendChild(typing); log.scrollTop = log.scrollHeight;
-      ctrl = new AbortController(); send.disabled = true;
-      try {
+      ctrl = new AbortController();
+      await busy(send, async () => { try {
         await stream(`/api/installations/${id}/playground`, { messages: turns }, (ev, d) => {
           if (ev === 'step' && d.type === 'tool') log.insertBefore(h('div.chat-step', icon('tool', 's'), `Outil : ${vocab('tool', d.name).label || d.functional}`), typing);
           if (ev === 'step' && d.type === 'tool_result' && !d.ok) log.insertBefore(h('div.chat-step', icon('alert', 's'), 'L’outil a signalé un problème'), typing);
@@ -235,7 +235,8 @@ export default async function installation(ctx) {
           log.scrollTop = log.scrollHeight;
         }, ctrl.signal);
       } catch (x) { if (x.name !== 'AbortError') { typing.remove(); log.appendChild(h('div.chat-step', icon('alert', 's'), x.message)); } }
-      finally { typing.remove(); ctrl = null; send.disabled = false; msg.focus(); }
+      finally { typing.remove(); ctrl = null; } }, 'Envoi…');
+      msg.focus();
     };
     return h('div.layout-2',
       h('div.chat', log, h('form.chat-form', { on: { submit } }, msg, send)),

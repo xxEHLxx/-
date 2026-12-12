@@ -58,7 +58,7 @@ export function stage(agent, { compact = false, status = 'Disponible', demo = tr
   const pal = PALETTES[(agent.avatar && agent.avatar.palette) || (agent.avatarSpec && agent.avatarSpec.palette) || scene.palette] || PALETTES.foret;
   const tempo = TEMPO[scene.motion] || TEMPO.calme;
   const persona = agent.persona || {};
-  const name = (persona.firstName || agent.name || '').trim();
+  const name = (agent.name || '').trim();
   const role = persona.role || agent.tagline || '';
   const skills = (persona.skills || agent.capabilities || []).slice(0, 6);
   const pairs = demo ? demoPairs(agent) : [];
@@ -68,8 +68,13 @@ export function stage(agent, { compact = false, status = 'Disponible', demo = tr
   const figure = h('div.st-figure', h('div.st-halo'), h('div.st-avatar', av), think,
     scene.sequence.includes('activite') ? h('div.st-pulse', h('span.dot.live'), status) : null);
 
+  // Lettres animées regroupées par mot : un nom ne se coupe jamais au milieu d'un mot.
   const nameEl = h('h2.st-name', { 'aria-label': name });
-  [...name].forEach((c, i) => nameEl.appendChild(h('span.ch', { 'aria-hidden': 'true', style: { '--c': i } }, c === ' ' ? ' ' : c)));
+  let ci = 0;
+  name.split(/\s+/).filter(Boolean).forEach((word, wi) => {
+    if (wi) nameEl.appendChild(document.createTextNode(' '));
+    nameEl.appendChild(h('span.w', { 'aria-hidden': 'true', class: wi === 0 && word === 'KEWA' ? 'brand' : '' }, [...word].map((c) => h('span.ch', { style: { '--c': ci++ } }, c))));
+  });
   const blocks = {
     identite: [role ? h('span.st-role', icon('spark', 's'), role) : null, nameEl, agent.tagline && agent.tagline !== role ? h('p.st-tagline', agent.tagline) : (persona.specialty ? h('p.st-tagline', persona.specialty) : null)],
     competences: skills.length ? [h('div.st-skills', skills.map((s) => h('span', icon('check', 's'), s)))] : [],
@@ -127,16 +132,29 @@ export function stage(agent, { compact = false, status = 'Disponible', demo = tr
     root.classList.remove('thinking'); svg.classList.remove('kv-think', 'kv-talk');
     running = false;
   }
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      visible = e.isIntersecting;
-      root.classList.toggle('paused', !visible);
-      if (visible) { root.classList.add('play'); loop(); }
-      else clearTimeout(timer), (running = false);
-    }
-    if (!root.isConnected) io.disconnect();
-  }, { threshold: 0.25 });
-  requestAnimationFrame(() => io.observe(root));
+  // Lecture déclenchée à l'entrée dans l'écran. L'observation ne commence qu'une fois la scène insérée dans la page
+  // (les pages sont insérées de façon asynchrone pendant les transitions de vue) : un observateur attaché à un élément
+  // encore détaché recevait « non visible » puis se déconnectait, et la scène — avatar compris — restait invisible.
+  let io = null, tries = 0;
+  const play = () => { visible = true; root.classList.add('play'); root.classList.remove('paused'); loop(); };
+  const arm = () => {
+    if (!root.isConnected) { if (tries++ < 180) requestAnimationFrame(arm); return; }
+    root.classList.add('armed');
+    if (!('IntersectionObserver' in window)) return play();
+    io = new IntersectionObserver((entries) => {
+      if (!root.isConnected) { io.disconnect(); clearTimeout(timer); running = false; return; }
+      for (const e of entries) {
+        visible = e.isIntersecting;
+        root.classList.toggle('paused', !visible);
+        if (visible) play();
+        else clearTimeout(timer), (running = false);
+      }
+    }, { threshold: 0.15 });
+    io.observe(root);
+    // Filet de sécurité : une scène déjà à l'écran est toujours jouée, même si l'observateur tarde.
+    setTimeout(() => { if (root.isConnected && !root.classList.contains('play')) { const r = root.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) play(); } }, 1800);
+  };
+  requestAnimationFrame(arm);
   return root;
 }
 

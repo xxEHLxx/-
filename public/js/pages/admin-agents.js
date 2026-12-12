@@ -1,7 +1,7 @@
 // Administration des agents : propositions de l'IA à valider, édition des agents officiels, publication,
 // retrait, suspension, suppression, régénération des visuels. L'IA propose ; seule une personne décide.
 import { h, icon, link, api, busy, modal, toast, toastError, confirmDialog, num, ago, fill, debounce } from '../core.js';
-import { field, input, textarea, select, toggle, seg, avatar, tag, PUB, empty, listEditor } from '../ui.js';
+import { field, input, textarea, select, toggle, seg, avatar, tag, PUB, empty, listEditor, brandName } from '../ui.js';
 import { HAIR, FACES, EXPRESSIONS, ACCESSORIES, CLOTHES, BEARDS, MOTIFS, PALETTES, SKIN } from '../avatar.js';
 import { LAYOUTS, MOTIONS, MOTIFS as SCENE_MOTIFS, ENTRANCES } from '../scene.js';
 import { stage } from '../stage.js';
@@ -52,7 +52,7 @@ export async function agentsPanel({ proposals = false } = {}) {
       toast(`${res.items.length} proposition(s) prête(s) à relire.`, 'ok'); load();
     }) } }, icon('sparkles', 's'), r.curatorBusy ? 'L’IA travaille déjà…' : 'Demander des propositions');
     fill(head, h('div.card', h('div.stack',
-      h('div.row', h('div.f-icon.sun', icon('sparkles')), h('div', h('h3', 'Propositions de l’IA'), h('p.small.muted', 'L’IA imagine des agents complets (prénom, mission, compétences, consignes, avatar, présentation). Rien n’est publié sans votre validation ; chaque décision est tracée dans le journal d’audit.'))),
+      h('div.row', h('div.f-icon.sun', icon('sparkles')), h('div', h('h3', 'Propositions de l’IA'), h('p.small.muted', 'L’IA imagine des agents complets (nom KEWA, mission, compétences, consignes, avatar, présentation). Rien n’est publié sans votre validation ; chaque décision est tracée dans le journal d’audit.'))),
       h('div.row', h('div', { style: { flex: '1 1 320px' } }, focus), count, btn),
       h('div.chips', Object.entries(r.counts || {}).map(([k, n]) => h('span.tag', { class: (STATUS[k] || ['', ''])[1] }, `${(STATUS[k] || [k])[0]} : ${num(n)}`))))));
   }
@@ -76,7 +76,7 @@ function rowCard(a, reload) {
       avatar(a.icon, 'l', ''),
       h('div', { style: { flex: '1', 'min-width': '0' } },
         h('div.row', h('h3', a.name), h('span.tag', { class: st[1] }, st[0]), h('span.tag', ORIGIN[a.origin] || a.origin)),
-        h('div.small.muted', [p.role || a.tagline, p.community ? `prénom ${p.community}${p.originVerified ? ' (vérifié)' : ' (non vérifié)'}` : null, `par ${a.author}`, ago(a.updatedAt)].filter(Boolean).join(' · ')),
+        h('div.small.muted', [p.role || a.tagline, p.specialty || null, `par ${a.author}`, ago(a.updatedAt)].filter(Boolean).join(' · ')),
         h('p.small', { style: { 'margin-top': '6px' } }, a.description || ''),
         prop && prop.rationale ? h('div.notice', { style: { 'margin-top': '8px' } }, icon('sparkles'), h('div.small', h('strong', 'Pourquoi l’IA le propose : '), prop.rationale)) : null,
         prop && prop.decision ? h('p.tiny.faint', `Décision : ${prop.decision.action} · ${ago(prop.decision.at)}${prop.decision.note ? ` · « ${prop.decision.note} »` : ''}`) : null,
@@ -127,7 +127,8 @@ async function editor(id, reload) {
   try { data = await api(`/api/admin/agents/${id}`); } catch (e) { toastError(e); return; }
   const a = data.agent;
   const p = a.personaFull || {};
-  const name = input({ value: a.name, maxlength: 30 });
+  const nameField = brandName((p.codename || '') || a.name, data.suggestions || []);
+  const name = nameField.input;
   const role = input({ value: p.role || '', maxlength: 80 });
   const specialty = input({ value: p.specialty || '', maxlength: 80 });
   const tagline = input({ value: a.tagline || '', maxlength: 90 });
@@ -136,9 +137,7 @@ async function editor(id, reload) {
   const instructions = textarea({ value: a.instructions || '', rows: 8, maxlength: 6000 });
   const skills = listEditor(p.skills || [], { placeholder: 'Compétence', max: 6 });
   const capabilities = listEditor(a.capabilities || [], { placeholder: 'Capacité', max: 12 });
-  const community = select([['', 'Non précisée'], ...data.communities.map((c) => [c, c])], p.community || '');
-  const meaning = input({ value: p.meaning || '', maxlength: 140, placeholder: 'Uniquement si la signification est sûre' });
-  const verified = toggle('Origine et signification vérifiées par une personne (affichées publiquement)', !!p.originVerified);
+  const style = input({ value: p.style || '', maxlength: 200, placeholder: 'Ex. questions courtes, une à la fois' });
   const tools = data.tools.map((t) => { const cb = h('input', { type: 'checkbox', value: t.key, checked: (a.tools || []).includes(t.key) }); return h('label.check', cb, h('span', t.functional)); });
   const exBox = h('div.stack.s');
   const addEx = (e = {}) => {
@@ -154,7 +153,7 @@ async function editor(id, reload) {
   const av = { ...a.avatarSpec };
   const sc = { ...a.scene };
   const preview = h('div');
-  const paint = debounce(() => fill(preview, stage({ ...a, name: name.value || a.name, persona: { ...p, firstName: name.value || a.name, role: role.value, skills: skills.read() }, tagline: tagline.value, avatarSpec: av, scene: sc, examples: exBox.children.length ? [...exBox.children].map((x) => x.read()) : a.examples }, { compact: true })), 150);
+  const paint = debounce(() => fill(preview, stage({ ...a, name: nameField.full() || a.name, persona: { ...p, codename: nameField.word(), role: role.value, skills: skills.read() }, tagline: tagline.value, avatarSpec: av, scene: sc, examples: exBox.children.length ? [...exBox.children].map((x) => x.read()) : a.examples }, { compact: true })), 150);
   const pick = (obj, key, list, map, label) => field({ label, control: select(opts(list, map), obj[key], { on: { change: (e) => { obj[key] = e.target.value; paint(); } } }) });
   const skinSel = field({ label: 'Teint', control: select(SKIN.map((_, i) => [String(i), `Teint ${i + 1}`]), String(av.skin), { on: { change: (e) => { av.skin = Number(e.target.value); paint(); } } }) });
   [name, role, tagline].forEach((el) => el.addEventListener('input', paint));
@@ -170,12 +169,11 @@ async function editor(id, reload) {
     body: h('div.stack.l',
       a.proposal && a.proposal.rationale ? h('div.notice', icon('sparkles'), h('div', h('strong', 'Proposition de l’IA. '), a.proposal.rationale, a.proposal.focus ? ` (demande : ${a.proposal.focus})` : '')) : null,
       preview,
-      h('div.row', regen('avatar', 'Nouvel avatar'), regen('scene', 'Nouvelle mise en scène'), a.official ? regen('persona', 'Nouvelle persona (IA)') : null),
+      h('div.row', regen('avatar', 'Nouvel avatar'), regen('scene', 'Nouvelle mise en scène'), a.official ? regen('persona', 'Nouvelle identité') : null),
       h('h3', 'Identité'),
-      h('div.grid.cols-2', field({ label: 'Prénom', control: name, required: true, hint: 'Prénom gabonais réel ; ni lieu, ni fleuve, ni province.' }), field({ label: 'Rôle', control: role }),
-        field({ label: 'Spécialité', control: specialty }), field({ label: 'Accroche', control: tagline }),
-        field({ label: 'Communauté d’origine du prénom', control: community }), field({ label: 'Signification', control: meaning })),
-      verified,
+      h('div.grid.cols-2', field({ label: 'Nom de l’agent', control: nameField.el, required: true, hint: 'KEWA + un mot anglais court, unique, lié à la mission.' }), field({ label: 'Rôle', control: role }),
+        field({ label: 'Spécialité', control: specialty }), field({ label: 'Accroche', control: tagline })),
+      field({ label: 'Style de communication', control: style }),
       h('h3', 'Métier'),
       field({ label: 'Description publique', control: description }),
       field({ label: 'Mission', control: mission }),
@@ -192,9 +190,9 @@ async function editor(id, reload) {
         pick(sc, 'entrance', ENTRANCES, LABELS.entrance, 'Entrée'), pick(sc, 'palette', Object.keys(PALETTES), LABELS.palette, 'Couleur'))),
     actions: [{ label: 'Fermer', kind: 'ghost' }, h('button.btn.primary', { on: { click: (e) => busy(e.currentTarget, async () => {
       const body = {
-        name: name.value, tagline: tagline.value, description: description.value, mission: mission.value, instructions: instructions.value,
+        name: nameField.full(), tagline: tagline.value, description: description.value, mission: mission.value, instructions: instructions.value,
         capabilities: capabilities.read(), tools: tools.map((l) => l.querySelector('input')).filter((c) => c.checked).map((c) => c.value),
-        persona: { firstName: name.value, role: role.value, specialty: specialty.value, skills: skills.read(), community: community.value, meaning: meaning.value, originVerified: verified.input.checked },
+        persona: { codename: nameField.word(), role: role.value, specialty: specialty.value, skills: skills.read(), style: style.value },
         examples: [...exBox.children].map((x) => x.read()).filter((x) => x.client && x.agent),
         avatar: av, scene: sc, changelog: 'Relu et modifié par l’administration.'
       };

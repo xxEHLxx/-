@@ -144,7 +144,8 @@ function studioRoutes() {
             agents: (await catalog.mine(req.user.id)).map((a) => ({ ...catalog.card(a), mission: a.mission, status: a.publication_status, visibility: a.visibility, moderationNote: a.moderation_note, shareToken: a.share_token, updatedAt: a.updated_at })),
             tools: Object.entries(registry.TOOLS).map(([k, t]) => ({ key: k, functional: t.functional, role: t.role, permission: t.permission })),
             kinds: Object.entries(registry.BLUEPRINTS).map(([k, b]) => ({ key: k, functional: b.functional, role: b.role, category: b.category, tools: b.tools, mode: b.mode, groups: !!b.groups, capabilities: b.capabilities || [], instructions: b.instructions || '', configKeys: (b.config || []).map((f) => f.key) })),
-            permissions: registry.PERMISSIONS, palettes: identity.PALETTES, glyphs: identity.GLYPHS, ai: ai.configured()
+            permissions: registry.PERMISSIONS, palettes: identity.PALETTES, glyphs: identity.GLYPHS, ai: ai.configured(),
+            nameSuggestions: await persona.usedCodenames().then((used) => Object.fromEntries(Object.keys(registry.BLUEPRINTS).map((k) => [k, persona.candidatesFor(k, used, 6)]))).catch(() => ({}))
         });
     }));
     r.get('/agents/:aid', uuidParam('aid'), wrap(async (req, res) => {
@@ -159,7 +160,7 @@ function studioRoutes() {
     }));
     r.post('/identity', rateLimit('ai-identity', 30, 60 * 60 * 1000), wrap(async (req, res) => {
         const b = validate(req.body, { functional: { type: 'string', required: true, max: 80 }, mission: { type: 'string', required: true, max: 600 }, kind: { type: 'string', max: 40 }, count: { type: 'int', min: 2, max: 6 } });
-        res.send({ proposals: await identity.alternatives({ scope: 'agent', key: 'draft', kind: b.kind, functional: b.functional, role: b.mission, count: b.count || 4 }) });
+        res.send({ proposals: await persona.alternatives({ kind: registry.BLUEPRINTS[b.kind] ? b.kind : 'custom', functional: b.functional, role: b.mission, count: b.count || 4 }) });
     }));
     r.post('/agents', rateLimit('agent-create', 20, 60 * 60 * 1000), wrap(async (req, res) => {
         const a = await catalog.createCustom(req.user.id, req.body || {}, { limit: settings.limits.maxCustomAgentsPerUser || 15 });
@@ -193,10 +194,9 @@ function studioRoutes() {
         if (!a || String(a.owner_id) !== String(req.user.id)) throw httpErr(404, 'Agent introuvable.', 'not_found');
         const p = (req.body || {}).proposal;
         if (!p || typeof p !== 'object') throw httpErr(400, 'Proposition manquante.', 'validation');
-        const why = persona.checkFirstName(p.label, await persona.usedFirstNames(), { except: a.name });
-        if (why) throw httpErr(400, `Prénom refusé : ${why}.`, 'identity_invalid');
-        const clean = { label: cleanLine(p.label, 30), tagline: cleanLine(p.tagline, 90), description: cleanText(p.description, 600), personality: p.personality && typeof p.personality === 'object' ? p.personality : {},
-            persona: persona.sanitizePersonaInput({ ...(p.persona || {}), firstName: p.label, originVerified: false }, {}), examples: catalog.sanitizeExamples(p.examples), motion: p.motion, icon: a.icon };
+        const { word, name } = await persona.claimName((p.persona && p.persona.codename) || p.label, { except: a.name });
+        const clean = { label: name, tagline: cleanLine(p.tagline, 90), description: cleanText(p.description, 600), personality: p.personality && typeof p.personality === 'object' ? p.personality : {},
+            persona: persona.sanitizePersonaInput({ ...(p.persona || {}), codename: word }, a.persona || {}), examples: catalog.sanitizeExamples(p.examples), motion: p.motion, icon: a.icon };
         res.send({ agent: await catalog.applyIdentity(a, clean, req.user.id, 'Nouvelle identité choisie.') });
     }));
     r.post('/coach', rateLimit('ai-coach', 40, 60 * 60 * 1000), wrap(async (req, res) => {

@@ -33,8 +33,8 @@ function alertsFor({ insts, conns, waiting, ownerId }) {
     if (!aiState.configured) alerts.push({ level: 'warn', code: 'ai_missing', title: 'IA non configurée', detail: 'La clé FreeModel n’est pas renseignée côté serveur : les agents ne peuvent pas encore répondre.', action: 'ai' });
     else if (aiState.paused) alerts.push({ level: 'warn', code: 'ai_paused', title: 'IA momentanément en pause', detail: `${aiState.paused.reason || 'Le fournisseur a limité les requêtes.'} Reprise automatique à ${new Date(aiState.paused.until).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: settings.server.timezone })}.`, action: 'ai' });
     for (const c of conns) {
-        if (c.status === 'logged_out') alerts.push({ level: 'error', code: 'wa_logged_out', title: `Numéro +${c.number} déconnecté`, detail: 'WhatsApp a fermé la session liée. Générez un nouveau code d’appairage.', action: 'connections', target: c.number });
-        else if (['pairing_expired', 'unpaired'].includes(c.status)) alerts.push({ level: 'warn', code: 'wa_unpaired', title: `Numéro +${c.number} non appairé`, detail: 'Le code d’appairage n’a pas été saisi. Demandez-en un nouveau.', action: 'connections', target: c.number });
+        if (c.status === 'logged_out') alerts.push({ level: 'error', code: 'wa_logged_out', title: `Numéro +${c.number} déconnecté`, detail: 'WhatsApp a retiré cet appareil lié. Reliez le numéro à nouveau (QR ou code).', action: 'connections', target: c.number });
+        else if (['pairing_expired', 'unpaired'].includes(c.status)) alerts.push({ level: 'warn', code: 'wa_unpaired', title: `Numéro +${c.number} non relié`, detail: 'Scannez le QR ou saisissez le code de liaison dans WhatsApp → Appareils connectés.', action: 'connections', target: c.number });
         else if (['error', 'replaced'].includes(c.status)) alerts.push({ level: 'error', code: 'wa_error', title: `Numéro +${c.number} en erreur`, detail: c.lastError || 'La connexion a été interrompue.', action: 'connections', target: c.number });
     }
     for (const i of insts) {

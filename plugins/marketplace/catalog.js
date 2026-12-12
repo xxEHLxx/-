@@ -21,7 +21,9 @@ const PUBLIC_FIELDS = 'id,slug,owner_id,kind,category_key,visibility,publication
 const avatarUrl = (a) => { const v = persona.avatarVersion(a && a.avatar); return v ? `/media/avatars/${a.id}.svg?v=${v}` : null; };
 const iconOf = (a) => ({ ...(a.icon || {}), avatar: avatarUrl(a) });
 
-function invalidate() { listCache.clear(); agentCache.clear(); }
+function invalidate() { listCache.clear(); agentCache.clear(); aliasMap = null; }
+// Anciennes adresses des agents renommés (ex. /agents/kewa-prospecting -> /agents/kewa-scout).
+let aliasMap = null;
 
 // Instantané figé d'une version (ce qu'exécute une installation).
 function snapshotOf(a) {
@@ -59,11 +61,14 @@ async function seed() {
         let created = 0;
         for (const [kind, bp] of Object.entries(registry.BLUEPRINTS)) {
             if (kind === 'custom' || have.has(kind)) continue;
+            const word = persona.pickWord(kind, await persona.usedCodenames());
+            const p = persona.profileFor(kind, word, { role: bp.role });
             const row = {
-                slug: `kewa-${kind.replace(/_/g, '-')}`, owner_id: null, kind, category_key: bp.category, visibility: 'public', publication_status: 'published',
-                name: bp.functional, tagline: null, description: bp.role, mission: bp.role, personality: {}, capabilities: bp.capabilities,
+                slug: await slugFor(p.label), owner_id: null, kind, category_key: bp.category, visibility: 'public', publication_status: 'published',
+                name: p.label, tagline: p.tagline, description: p.description, mission: bp.role, personality: p.personality, capabilities: bp.capabilities,
                 tools: bp.tools, permissions: bp.permissions, params: {}, limits: { ...(bp.limits || {}), ...(bp.limitations ? { notes: bp.limitations } : {}) },
                 instructions: bp.instructions, knowledge_hint: bp.knowledgeHint, config_schema: bp.config, icon: { glyph: (CATEGORIES[bp.category] || {}).icon || 'spark', palette: 'foret' },
+                persona: { ...p.persona, aliases: [`kewa-${kind.replace(/_/g, '-')}`], source: 'kewa', generatedAt: nowIso() }, examples: p.examples,
                 version: '1.0.0', published_at: nowIso(), origin: 'system'
             };
             Object.assign(row, await persona.visualsFor({ ...row, id: row.slug }));
@@ -78,28 +83,56 @@ async function seed() {
     });
 }
 
-// Les agents officiels reçoivent leur persona de l'IA (prénom, spécialité, ton…), une fois, puis conservée.
+// Noms de marque « KEWA + mot anglais » : tout agent qui n'en a pas encore (ancien prénom, nom descriptif) en reçoit
+// un, une fois, puis le conserve. Les agents officiels et les propositions reçoivent une présentation complète
+// (rédigée par l'IA si elle est configurée, sinon issue du métier) ; les agents des membres gardent leurs textes,
+// seul leur nom change. L'ancienne adresse reste valable (alias).
 async function ensureOfficialPersonas() {
-    if (!ai.configured()) return 0;
-    return lock('official-personas', async () => {
-        const agents = await db.run(db.from('agents').select('*').is('owner_id', null).neq('publication_status', 'proposed'), 'agents.official.all');
-        const todo = (agents || []).filter((a) => !(a.persona && a.persona.firstName));
+    return lock('brand-names', async () => {
+        const agents = await db.run(db.from('agents').select('*').limit(5000), 'agents.names.all');
+        const todo = (agents || []).filter((a) => !(a.persona && a.persona.codename));
         let done = 0;
-        for (let i = 0; i < todo.length; i += 4) {
-            const batch = todo.slice(i, i + 4);
-            try {
-                const res = await persona.propose(batch.map((a) => ({ key: a.id, kind: a.kind, functional: registry.blueprint(a.kind).functional, role: a.mission || a.description, capabilities: a.capabilities })));
-                for (const a of batch) {
-                    const p = res.get(a.id);
-                    if (!p) continue;
-                    await applyIdentity(a, p, null, 'Persona conçue par l’IA de KEWA.', { renameSlug: true });
-                    done++;
-                }
-            } catch (e) { log.warn('Personas des agents officiels reportées :', e.message); break; }
+        const official = todo.filter((a) => !a.owner_id);
+        for (let i = 0; i < official.length; i += 4) {
+            const batch = official.slice(i, i + 4);
+            const used = await persona.usedCodenames();
+            const items = batch.map((a) => {
+                const word = persona.OFFICIAL[a.kind] && !used.has(nameKey(persona.OFFICIAL[a.kind])) && a.publication_status !== 'proposed' ? persona.OFFICIAL[a.kind] : undefined;
+                if (word) used.add(nameKey(word));
+                return { key: a.id, kind: a.kind, functional: registry.blueprint(a.kind).functional, role: a.mission || a.description, capabilities: a.capabilities, word };
+            });
+            const res = await persona.propose(items);
+            for (const a of batch) {
+                const p = res.get(a.id);
+                if (!p) continue;
+                await applyIdentity(a, p, null, `Nouveau nom de marque : ${p.label}.`, { renameSlug: true, forceVersion: true });
+                done++;
+            }
         }
-        if (done) log.info(`IA de KEWA : ${done} agent(s) officiel(s) ont reçu leur persona.`);
+        for (const a of todo.filter((x) => x.owner_id)) {
+            const word = persona.pickWord(a.kind, await persona.usedCodenames());
+            await renameOnly(a, word);
+            done++;
+        }
+        if (done) log.info(`Noms de marque KEWA attribués à ${done} agent(s).`);
         return done;
     });
+}
+// Renomme un agent de membre sans toucher à ses textes, sauf pour remplacer l'ancien nom par le nouveau.
+async function renameOnly(a, word) {
+    const name = persona.fullName(word);
+    const swap = (t) => (typeof t === 'string' && a.name ? t.split(a.name).join(name) : t);
+    const per = a.personality || {};
+    const aliases = [...new Set([...(((a.persona || {}).aliases) || []), a.slug])].slice(-10);
+    const patch = {
+        name, slug: await slugFor(name, a.id), tagline: swap(a.tagline), description: swap(a.description),
+        personality: { ...per, greeting: swap(per.greeting), signature: swap(per.signature) },
+        persona: { ...persona.sanitizePersonaInput({ codename: word }, a.persona || {}), aliases }, updated_at: nowIso()
+    };
+    if (!(a.avatar && a.avatar.seed)) patch.avatar = (await persona.visualsFor(a)).avatar;
+    await db.run(db.from('agents').update(patch).eq('id', a.id), 'agents.rename');
+    await identity.rename('agent', `agent:${a.id}`, name).catch(() => {});
+    invalidate();
 }
 // Avatars et mises en scène manquants (procéduraux, sans IA) : calculés une fois puis enregistrés.
 async function ensureVisuals() {
@@ -131,20 +164,26 @@ async function slugFor(name, exceptId) {
 }
 
 // Enregistre une identité d'agent (nom, accroche, personnalité, visuel) et crée une nouvelle version.
-async function applyIdentity(agent, p, actorId, changelog, { renameSlug = false } = {}) {
+async function applyIdentity(agent, p, actorId, changelog, { renameSlug = false, forceVersion = false } = {}) {
     const patch = {
         name: p.label, tagline: p.tagline || agent.tagline, description: p.description || agent.description,
         personality: { ...(agent.personality || {}), ...(p.personality || {}) },
         icon: { glyph: (p.icon && p.icon.glyph) || (agent.icon || {}).glyph || 'spark', palette: (p.icon && p.icon.palette) || (agent.icon || {}).palette || 'foret' },
         updated_at: nowIso()
     };
-    if (p.persona) patch.persona = { ...(agent.persona || {}), ...p.persona, source: 'ai', generatedAt: nowIso() };
+    if (p.persona) patch.persona = { ...persona.sanitizePersonaInput(p.persona, agent.persona || {}), source: ai.configured() ? 'ai' : 'kewa', generatedAt: nowIso() };
     if (p.examples && p.examples.length) patch.examples = p.examples;
     if (p.motion || !(agent.presentation && agent.presentation.layout)) patch.presentation = persona.normalizeScene({ ...(agent.presentation && agent.presentation.layout ? agent.presentation : (await persona.visualsFor(agent)).presentation), ...(p.motion ? { motion: p.motion } : {}) });
     if (!(agent.avatar && agent.avatar.seed)) patch.avatar = (await persona.visualsFor(agent)).avatar;
-    if (renameSlug) patch.slug = await slugFor(p.label, agent.id);
+    if (renameSlug) {
+        patch.slug = await slugFor(p.label, agent.id);
+        if (patch.slug !== agent.slug) {
+            const aliases = [...new Set([...(((agent.persona || {}).aliases) || []), agent.slug])].filter((x) => x && x !== patch.slug).slice(-10);
+            patch.persona = { ...(patch.persona || agent.persona || {}), aliases };
+        }
+    }
     const isFirst = !(await identity.get('agent', `agent:${agent.id}`, null).catch(() => null));
-    if (!isFirst || agent.owner_id) patch.version = bumpVersion(agent.version, 'patch');
+    if (!isFirst || agent.owner_id || forceVersion) patch.version = bumpVersion(agent.version, 'patch');
     const updated = await db.run(db.from('agents').update(patch).eq('id', agent.id).select().single(), 'agents.identity');
     await identity.save('agent', `agent:${agent.id}`, { ...p, origin: p.persona ? null : p.origin }, { ownerId: null, source: 'ai' }).catch(() => {});
     if (patch.version) await addVersion(updated, changelog || 'Nouvelle identité.', actorId);
@@ -159,7 +198,24 @@ async function getById(id) {
     return agentCache.wrap(`id:${id}`, async () => db.run(db.from('agents').select('*').eq('id', id).maybeSingle(), 'agents.get'));
 }
 async function getBySlug(slug) {
-    return agentCache.wrap(`slug:${slug}`, async () => db.run(db.from('agents').select('*').eq('slug', slug).maybeSingle(), 'agents.slug'));
+    return agentCache.wrap(`slug:${slug}`, async () => {
+        const a = await db.run(db.from('agents').select('*').eq('slug', slug).maybeSingle(), 'agents.slug');
+        if (a) return a;
+        if (!aliasMap) {
+            const rows = await db.run(db.from('agents').select('id,persona').limit(5000), 'agents.aliases');
+            aliasMap = new Map();
+            for (const r of rows || []) for (const x of ((r.persona && r.persona.aliases) || [])) aliasMap.set(x, r.id);
+        }
+        const id = aliasMap.get(slug);
+        if (id) return getById(id);
+        // Adresse historique d'un agent officiel : /agents/kewa-<métier> (ex. kewa-prospecting).
+        const kind = /^kewa-([a-z-]+)$/.exec(slug);
+        const k = kind && kind[1].replace(/-/g, '_');
+        if (k && registry.BLUEPRINTS[k] && k !== 'custom') {
+            return db.run(db.from('agents').select('*').is('owner_id', null).eq('kind', k).eq('publication_status', 'published').order('created_at', { ascending: true }).limit(1).maybeSingle(), 'agents.kindslug');
+        }
+        return null;
+    });
 }
 // Droit de voir un agent : publié, officiel, partagé (lien), ou propriétaire / modération.
 function canView(a, viewer, { shareToken, moderator } = {}) {
@@ -233,7 +289,7 @@ async function detail(a, viewerId, { moderator = false } = {}) {
         model: a.model || null, params: a.params || {}, limits: a.limits || {}, limitations: (a.limits && a.limits.notes) || [],
         mode: bp.mode, setup: bp.setup, groups: !!bp.groups, configFields: (a.config_schema || []).length, knowledgeHint: a.knowledge_hint,
         status: a.publication_status, visibility: a.visibility, versions: versions || [], author,
-        identity: ident && !(a.persona && a.persona.firstName) ? { origin: ident.origin, originType: ident.origin_type, rationale: ident.rationale, previousLabel: ident.previous_label } : null,
+        identity: ident && !(a.persona && a.persona.codename) ? { origin: ident.origin, originType: ident.origin_type, rationale: ident.rationale, previousLabel: ident.previous_label } : null,
         examples: Array.isArray(a.examples) ? a.examples.slice(0, 3) : [], avatarSpec: a.avatar && a.avatar.seed ? persona.normalizeAvatar(a.avatar) : null,
         personaFull: moderator || (viewerId && String(a.owner_id) === String(viewerId)) ? a.persona || {} : undefined,
         reviews: (reviews || []).map((r) => ({ rating: r.rating, comment: r.comment, at: r.updated_at, author: nameOf[r.owner_id] || 'Membre KEWA', authorId: moderator ? r.owner_id : undefined, mine: viewerId && String(r.owner_id) === String(viewerId) })),
@@ -329,8 +385,10 @@ async function createCustom(ownerId, body, { limit }) {
     const { count } = await db.run(db.from('agents').select('id', { count: 'exact', head: true }).eq('owner_id', ownerId), 'agents.count');
     if ((count || 0) >= limit) throw httpErr(409, `Limite de ${limit} agents personnalisés atteinte.`, 'limit');
     const a = sanitizeAgentInput(body);
-    if (!a.name || a.name.length < 2) throw httpErr(400, 'Donnez un nom à l’agent (2 caractères minimum).', 'validation');
     if (!a.mission) throw httpErr(400, 'Décrivez la mission de l’agent.', 'validation');
+    const wanted = (body.persona && body.persona.codename) || a.name;
+    const { word, name } = wanted ? await persona.claimName(wanted) : (() => { throw httpErr(400, 'Choisissez le nom de l’agent : KEWA + un mot anglais court (ex. KEWA Scout).', 'validation'); })();
+    a.name = name;
     const kind = a.kind || 'custom';
     const row = {
         slug: await uniqueSlug(a.name), owner_id: ownerId, kind, category_key: a.category_key || registry.blueprint(kind).category || null,
@@ -339,7 +397,7 @@ async function createCustom(ownerId, body, { limit }) {
         permissions: a.permissions || registry.permissionsForTools(a.tools || []), model: a.model || null, params: a.params || {},
         limits: a.limits || { dailyReplies: 300 }, instructions: a.instructions || '', knowledge_hint: a.knowledge_hint || null,
         config_schema: configSchemaFor(kind, body.extraFields), icon: a.icon || { glyph: 'spark', palette: 'foret' }, version: '1.0.0',
-        persona: body.persona ? persona.sanitizePersonaInput(body.persona, { firstName: a.name }) : { firstName: a.name }, examples: sanitizeExamples(body.examples), origin: 'user'
+        persona: persona.sanitizePersonaInput({ ...(body.persona || {}), codename: word }, {}), examples: sanitizeExamples(body.examples), origin: 'user'
     };
     Object.assign(row, await persona.visualsFor({ ...row, id: row.slug }));
     if (body.motion) row.presentation = persona.normalizeScene({ ...row.presentation, motion: body.motion });
@@ -355,13 +413,14 @@ async function updateCustom(ownerId, agentId, body, { changelog, bump = 'minor' 
     const cur = await db.run(db.from('agents').select('*').eq('id', agentId).eq('owner_id', ownerId).maybeSingle(), 'agents.own');
     if (!cur) throw httpErr(404, 'Agent introuvable.', 'not_found');
     const a = sanitizeAgentInput(body, { kindFallback: cur.kind });
-    if (a.name !== undefined && a.name.length < 2) throw httpErr(400, 'Nom trop court.', 'validation');
-    if (a.name && nameKey(a.name) !== nameKey(cur.name) && cur.publication_status === 'published') {
-        const used = await identity.usedNames();
-        if (used.has(nameKey(a.name))) throw httpErr(409, 'Ce nom est déjà utilisé dans la marketplace.', 'name_taken');
-    }
+    const wanted = body.persona && body.persona.codename !== undefined ? body.persona.codename : a.name;
+    let word = (cur.persona || {}).codename || null;
+    if (wanted !== undefined && persona.codenameOf(wanted) !== word) {
+        const claimed = await persona.claimName(wanted, { except: cur.name });
+        word = claimed.word; a.name = claimed.name;
+    } else delete a.name;
     if (body.extraFields !== undefined) a.config_schema = configSchemaFor(a.kind || cur.kind, body.extraFields);
-    if (body.persona !== undefined || a.name) a.persona = persona.sanitizePersonaInput({ ...(body.persona || {}), ...(a.name ? { firstName: a.name } : {}) }, { ...(cur.persona || {}), originVerified: false });
+    if (body.persona !== undefined || a.name) a.persona = persona.sanitizePersonaInput({ ...(body.persona || {}), codename: word }, cur.persona || {});
     if (body.examples !== undefined) a.examples = sanitizeExamples(body.examples);
     a.version = bumpVersion(cur.version, bump);
     a.updated_at = nowIso();

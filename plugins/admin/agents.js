@@ -64,7 +64,7 @@ function routes() {
             agent: { ...row(a), instructions: a.instructions, capabilities: a.capabilities, tools: a.tools, permissions: a.permissions, limits: a.limits,
                 personality: a.personality, examples: a.examples || [], avatarSpec: normalizeAvatar(a.avatar), scene: normalizeScene(a.presentation) },
             tools: Object.entries(registry.TOOLS).map(([k, t]) => ({ key: k, functional: t.functional })),
-            communities: persona.COMMUNITIES
+            brand: persona.BRAND, suggestions: persona.candidatesFor(a.kind, await persona.usedCodenames(), 8)
         });
     }));
 
@@ -83,16 +83,16 @@ function routes() {
         const b = req.body || {};
         const patch = catalog.sanitizeAgentInput(b, { kindFallback: a.kind });
         delete patch.kind;
-        if (b.persona !== undefined || patch.name) patch.persona = persona.sanitizePersonaInput({ ...(b.persona || {}), ...(patch.name ? { firstName: patch.name } : {}) }, a.persona || {});
-        if (patch.persona && patch.persona.firstName && patch.persona.firstName !== a.name) {
-            const why = persona.checkFirstName(patch.persona.firstName, await persona.usedFirstNames(), { except: a.name });
-            if (why) throw httpErr(400, `Prénom refusé : ${why}.`, 'validation');
-            patch.name = patch.persona.firstName;
-        }
+        const wanted = (b.persona && b.persona.codename !== undefined) ? b.persona.codename : patch.name;
+        if (wanted !== undefined && persona.codenameOf(wanted) !== (a.persona || {}).codename) {
+            const { word, name } = await persona.claimName(wanted, { except: a.name });
+            patch.name = name;
+            b.persona = { ...(b.persona || {}), codename: word };
+        } else delete patch.name;
+        if (b.persona !== undefined) patch.persona = persona.sanitizePersonaInput(b.persona, a.persona || {});
         if (b.examples !== undefined) patch.examples = catalog.sanitizeExamples(b.examples);
         if (b.avatar !== undefined) patch.avatar = normalizeAvatar({ ...(a.avatar || {}), ...(b.avatar || {}) });
         if (b.scene !== undefined) patch.presentation = normalizeScene({ ...(a.presentation || {}), ...(b.scene || {}) });
-        if (patch.name !== undefined && (!patch.name || patch.name.length < 2)) throw httpErr(400, 'Prénom trop court.', 'validation');
         patch.version = catalog.bumpVersion(a.version, 'patch');
         patch.updated_at = nowIso();
         const updated = await db.run(db.from('agents').update(patch).eq('id', a.id).select().single(), 'admin.agent.update');
@@ -110,7 +110,7 @@ function routes() {
         if (['suspend', 'reject'].includes(b.action) && !b.note) throw httpErr(400, 'Indiquez la raison de la décision.', 'validation', { field: 'note' });
         const patch = { updated_at: nowIso(), moderation_note: b.note ? cleanText(b.note, 500) : a.moderation_note };
         if (b.action === 'publish') {
-            if (!(a.persona && a.persona.firstName) || !a.description || !a.mission) throw httpErr(400, 'Prénom, description et mission sont nécessaires avant publication.', 'validation');
+            if (!(a.persona && a.persona.codename) || !a.description || !a.mission) throw httpErr(400, 'Nom KEWA, description et mission sont nécessaires avant publication.', 'validation');
             Object.assign(patch, { publication_status: 'published', visibility: 'public', published_at: a.published_at || nowIso() });
         } else if (b.action === 'unpublish') Object.assign(patch, { publication_status: 'draft', visibility: 'private' });
         else if (b.action === 'suspend') patch.publication_status = 'suspended';
@@ -136,7 +136,7 @@ function routes() {
         res.send({ status: 'ok' });
     }));
 
-    // Régénération : avatar (nouvelle graine), mise en scène, ou persona complète (IA). Jamais de publication implicite.
+    // Régénération : avatar (nouvelle graine), mise en scène, ou identité complète (nom KEWA et présentation). Jamais de publication implicite.
     r.post('/:id/regenerate', rateLimit('admin-regenerate', 60, 60 * 60 * 1000), wrap(async (req, res) => {
         const b = validate(req.body, { what: { type: 'enum', values: ['avatar', 'scene', 'persona'], required: true } });
         const a = await load(req.params.id);
@@ -144,7 +144,7 @@ function routes() {
         let updated;
         if (b.what === 'persona') {
             const p = await persona.forAgent({ kind: a.kind, functional: registry.blueprint(a.kind).functional, role: a.mission, capabilities: a.capabilities }, { avoid: [a.name] });
-            updated = await catalog.applyIdentity(a, p, req.user.id, 'Nouvelle persona proposée par l’IA.', { renameSlug: a.publication_status !== 'published' });
+            updated = await catalog.applyIdentity(a, p, req.user.id, 'Nouvelle identité proposée par KEWA.', { renameSlug: a.publication_status !== 'published' });
         } else {
             const v = await persona.visualsFor(a, { regenerate: true });
             const patch = b.what === 'avatar' ? { avatar: v.avatar } : { presentation: normalizeScene({ ...v.presentation, motion: (a.presentation || {}).motion, palette: (a.avatar || {}).palette }) };

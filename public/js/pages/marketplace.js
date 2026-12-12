@@ -59,7 +59,7 @@ export default async function marketplace(ctx) {
       h('div.mp-hero-text',
         h('span.kicker', 'Marketplace'),
         h('h1', 'Trouvez l’agent qui ', h('em', 'connaît votre métier'), '.'),
-        h('p.lead', total ? `${num(total)} agent${total > 1 ? 's' : ''} publié${total > 1 ? 's' : ''}, chacun avec un prénom, un visage, des compétences et des limites affichées clairement.` : 'Les agents publiés apparaissent ici dès leur validation par l’équipe KEWA.'),
+        h('p.lead', total ? `${num(total)} agent${total > 1 ? 's' : ''} publié${total > 1 ? 's' : ''}, chacun avec un nom KEWA, un visage, des compétences et des limites affichées clairement.` : 'Les agents publiés apparaissent ici dès leur validation par l’équipe KEWA.'),
         h('div.input-wrap.mp-search', icon('search', 's'), search)),
       h('div.mp-hero-actions', store.user && store.user.permissions && store.user.permissions.includes('agents.create') ? link('/atelier/nouveau', { class: 'btn' }, icon('wand', 's'), 'Créer mon agent') : !store.user ? link('/inscription', { class: 'btn primary' }, 'Créer un compte') : null)),
     h('div.stack',

@@ -281,7 +281,7 @@ async function proposeCategories(existing, agentsSummary) {
 }
 
 // Identité complète d'un agent (nom, accroche, description, personnalité, visuel).
-// Les agents reçoivent un prénom humain (moteur de personas) et non un nom de lieu.
+// Les agents reçoivent un nom de marque « KEWA + mot anglais » (moteur de personas), jamais un nom de lieu.
 async function agentIdentity({ functional, role, context, kind, capabilities, avoid = [] }) {
     const p = await require('../agents/persona').forAgent({ kind, functional, role, capabilities: capabilities || (context ? [context] : []) }, { avoid });
     p.icon = { glyph: 'spark', palette: PALETTES[Math.floor(Math.random() * PALETTES.length)] };

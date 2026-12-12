@@ -94,7 +94,7 @@ function agentsSection(agents, total, featured) {
     h('div.container',
       h('div.row.between', { style: { 'align-items': 'flex-end', 'margin-bottom': '40px' } },
         h('div.sec-head', { dataset: { reveal: '' }, style: { 'margin-bottom': '0' } }, h('span.kicker', 'Les agents'),
-          h('h2', 'Un prénom, un visage, ', h('em', 'un métier'), '.'),
+          h('h2', 'Un nom, un visage, ', h('em', 'un métier'), '.'),
           h('p', total ? [counter(total), ` agent${total > 1 ? 's' : ''} publié${total > 1 ? 's' : ''} aujourd’hui. Chacun a sa personnalité éditoriale, ses compétences et sa présentation animée.`] : 'Les premiers agents sont en cours de validation par l’équipe KEWA.')),
         total ? link('/marketplace', { class: 'btn', dataset: { reveal: '' } }, 'Toute la marketplace', icon('arrow-right', 's')) : null),
       agents.length ? rail : null,
@@ -130,7 +130,7 @@ function marketplaceSection(cats) {
 
 function universe() {
   const cards = [
-    ['names', 'Des prénoms, pas des matricules', 'Nos agents portent des prénoms gabonais, inspirés de la diversité des communautés du pays. Une signification n’est affichée que lorsqu’elle est vérifiée.'],
+    ['names', 'Des noms de marque, pas des matricules', 'Chaque agent porte un nom KEWA court et parlant — KEWA Scout pour la prospection, KEWA Pulse pour la relation client, KEWA Flow pour l’automatisation — unique sur toute la plateforme.'],
     ['faces', 'Un visage pour chacun', 'Chaque avatar est dessiné par notre moteur graphique : traits humains stylisés, touches numériques, couleurs du pays. Aucun n’est une photo.'],
     ['human', 'L’humain a le dernier mot', 'L’IA imagine des agents, des missions et des présentations. L’équipe KEWA relit, corrige, valide ou refuse. Chaque décision est tracée.']
   ];

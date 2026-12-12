@@ -55,7 +55,7 @@ export function siteFooter() {
   return h('footer.site-footer',
     h('div.container',
       h('div.f-grid',
-        h('div.f-brand', logoNode({ variant: 'horizontal' }), h('p', 'Une plateforme gabonaise d’agents d’intelligence artificielle pour WhatsApp. Chaque agent a un prénom, un visage et un métier ; vous gardez la main sur tout.'), socials),
+        h('div.f-brand', logoNode({ variant: 'horizontal' }), h('p', 'Une plateforme gabonaise d’agents d’intelligence artificielle pour WhatsApp. Chaque agent a un nom KEWA, un visage et un métier ; vous gardez la main sur tout.'), socials),
         h('div', h('h4', 'Plateforme'), h('ul', h('li', link('/marketplace', 'Marketplace')), h('li', link('/#agents', 'Les agents')), h('li', link('/#fonctionnement', 'Fonctionnement')), h('li', link('/#univers', 'L’univers KEWA')))),
         h('div', h('h4', 'Compte'), h('ul', store.user ? h('li', link('/tableau-de-bord', 'Mon espace')) : [h('li', link('/inscription', 'Créer un compte')), h('li', link('/connexion', 'Se connecter'))], h('li', link('/recuperation', 'Mot de passe oublié')))),
         h('div', h('h4', 'Informations'), h('ul', h('li', link('/confidentialite', 'Confidentialité')), h('li', link('/conditions', 'Conditions d’utilisation')), contact))),

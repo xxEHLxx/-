@@ -103,7 +103,7 @@ export default async function admin(ctx) {
       });
     }
     return h('div.stack.l',
-      h('div.notice', icon('globe'), h('div.small', 'Le moteur d’identité nomme modules, fonctionnalités, catégories, outils et agents à partir de références gabonaises. Les noms sont enregistrés et réutilisés ; un renommage garde la mémoire de l’ancien nom.')),
+      h('div.notice', icon('globe'), h('div.small', 'Le moteur d’identité nomme modules, fonctionnalités, catégories et outils à partir de références gabonaises ; les agents portent un nom de marque « KEWA + mot anglais ». Les noms sont enregistrés et réutilisés ; un renommage garde la mémoire de l’ancien nom.')),
       aiReady ? h('div.actions', h('button.btn', { on: { click: (e) => busy(e.currentTarget, async () => { const r = await api('/api/identity/generate', { method: 'POST' }); toast(`${r.generated} identité(s) et ${r.agents} agent(s) nommé(s).`, 'ok'); refreshVocab(); }) } }, icon('spark', 's'), 'Générer les noms manquants'),
         h('button.btn', { on: { click: (e) => evolution(e.currentTarget) } }, icon('refresh', 's'), 'Faire évoluer les modules'),
         h('button.btn', { on: { click: (e) => proposeCategories(e.currentTarget) } }, icon('plus', 's'), 'Proposer des catégories')) : h('div.notice.warn', icon('alert'), h('div.small', 'IA non configurée : renommage manuel uniquement.')),
