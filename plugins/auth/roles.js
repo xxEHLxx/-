@@ -6,6 +6,7 @@ const PERMISSIONS = {
     'agents.create': 'Créer des agents personnalisés',
     'agents.publish': 'Soumettre un agent à la marketplace',
     'whatsapp.connect': 'Connecter des numéros WhatsApp',
+    'groups.moderate': 'Modérer ses groupes WhatsApp depuis le tableau de bord',
     'marketplace.review': 'Évaluer les agents',
     'marketplace.moderate': 'Modérer les publications et les avis',
     'agents.curate': 'Superviser les agents de la plateforme et les propositions de l’IA',
@@ -15,7 +16,7 @@ const PERMISSIONS = {
     'audit.read': 'Consulter le journal d’audit'
 };
 
-const BASE = ['agents.install', 'agents.create', 'agents.publish', 'whatsapp.connect', 'marketplace.review'];
+const BASE = ['agents.install', 'agents.create', 'agents.publish', 'whatsapp.connect', 'groups.moderate', 'marketplace.review'];
 const ROLES = {
     user: { label: 'Membre', permissions: BASE },
     moderator: { label: 'Modération', permissions: [...BASE, 'marketplace.moderate', 'audit.read'] },

@@ -1,56 +1,70 @@
-// Numéros WhatsApp (moteur Whalibmob, appareil lié) : liaison par QR, code à 8 caractères ou passkey, état en direct,
-// pause, reconnexion, retrait. Aucune suppression automatique de session.
-import { h, icon, link, api, on, busy, modal, toast, toastError, confirmDialog, phone, ago, copy, num, fill } from '../core.js';
-import { pageHead, tag, CONN, field, input, empty, stagger } from '../ui.js';
+// Comptes WhatsApp (moteur Baileys, appareil lié) : plusieurs numéros par utilisateur, chacun avec sa liaison (QR ou code),
+// son état en direct, sa reconnexion, sa pause, ses agents et ses groupes. Aucune suppression automatique de session.
+import { h, icon, link, api, on, busy, modal, toast, toastError, confirmDialog, phone, ago, copy, num, fill, can } from '../core.js';
+import { pageHead, tag, CONN, field, input, empty, stagger, skeleton, errorBox } from '../ui.js';
 
-const LINKING = ['unpaired', 'pairing_expired', 'qr', 'pairing', 'passkey', 'connecting', 'linking'];
+const LINKING = ['unpaired', 'pairing_expired', 'qr', 'pairing', 'connecting', 'linking'];
+const INCIDENT = ['logged_out', 'replaced', 'error'];
 const cleanNumber = (v) => String(v || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^00/, '');
 const clock = (ms) => `${Math.floor(Math.max(0, ms) / 60000)}:${String(Math.floor((Math.max(0, ms) % 60000) / 1000)).padStart(2, '0')}`;
 
-// WebAuthn : décodage/encodage base64url pour les navigateurs sans parseRequestOptionsFromJSON / toJSON.
-const b64uToBuf = (s) => { const b = atob(String(s).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(s).length / 4) * 4, '=')); return Uint8Array.from(b, (c) => c.charCodeAt(0)).buffer; };
-const bufToB64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-function requestOptions(json) {
-  const pk = typeof json === 'string' ? JSON.parse(json) : json;
-  if (window.PublicKeyCredential && PublicKeyCredential.parseRequestOptionsFromJSON) return PublicKeyCredential.parseRequestOptionsFromJSON(pk);
-  return { ...pk, challenge: b64uToBuf(pk.challenge), allowCredentials: (pk.allowCredentials || []).map((c) => ({ ...c, id: b64uToBuf(c.id) })) };
-}
-function assertionJson(cred) {
-  if (cred.toJSON) return cred.toJSON();
-  const r = cred.response;
-  return { id: cred.id, rawId: bufToB64u(cred.rawId), type: cred.type, response: { clientDataJSON: bufToB64u(r.clientDataJSON), authenticatorData: bufToB64u(r.authenticatorData), signature: bufToB64u(r.signature), userHandle: r.userHandle ? bufToB64u(r.userHandle) : null } };
-}
-
 export default async function connections(ctx) {
-  let { connections: list, max } = await api('/api/connections');
-  const grid = h('div.grid.cols-2.conn-grid');
+  const root = h('div.conn-page');
+  const head = pageHead({ module: 'module.connections', title: 'Comptes WhatsApp',
+    lead: 'Reliez un ou plusieurs numéros comme appareils liés (QR ou code). Chaque compte a sa propre session, ses agents et ses groupes : une action sur l’un n’affecte jamais les autres.',
+    actions: [h('button.btn.primary.add-btn', { on: { click: () => addDialog() } }, icon('plus', 's'), 'Ajouter un compte')] });
+  const summary = h('div.conn-summary', { 'aria-live': 'polite' });
+  const grid = h('div.conn-grid');
+  root.append(head, summary, grid);
+  grid.append(skeleton(2, 260));
+
+  let list = [], max = 5, installs = [];
   const cards = new Map(); // numéro -> { el, timers }
   ctx.cleanup(() => { for (const c of cards.values()) c.timers.forEach(clearInterval); });
+  const addBtn = head.querySelector('.add-btn');
 
-  const head = pageHead({ module: 'module.connections', lead: 'Reliez vos numéros comme appareil lié WhatsApp : QR à scanner ou code à saisir. Une coupure ou un redémarrage ne supprime jamais une liaison : KEWA se reconnecte seul.',
-    actions: [h('span.small.faint.count'), h('button.btn.primary', { on: { click: addDialog } }, icon('plus', 's'), 'Connecter un numéro')] });
-  const counter = head.querySelector('.count');
-  const addBtn = head.querySelector('.btn.primary');
+  async function load() {
+    try {
+      const [r, inst] = await Promise.all([api('/api/connections'), api('/api/installations').catch(() => ({ installations: [] }))]);
+      list = r.connections; max = r.max; installs = inst.installations || inst.items || [];
+      paintAll();
+    } catch (e) { fill(grid, errorBox(e, load)); }
+  }
+
+  function paintSummary() {
+    const count = (f) => list.filter(f).length;
+    const items = [
+      ['online', 'ok', 'En ligne', count((c) => c.status === 'online')],
+      ['link', 'gold', 'À relier', count((c) => LINKING.includes(c.status) || (!c.linked && c.status !== 'online'))],
+      ['pause', '', 'En pause', count((c) => ['stopped', 'offline'].includes(c.status) && c.linked)],
+      ['alert', 'err', 'Incidents', count((c) => INCIDENT.includes(c.status) || c.status === 'reconnecting')]
+    ];
+    fill(summary,
+      h('div.cs-total', h('b', `${num(list.length)}`), h('span', ` / ${num(max)} compte${max > 1 ? 's' : ''}`)),
+      ...items.map(([ic, tone, label, n]) => h('div.cs-item', { class: `${tone} ${n ? '' : 'zero'}` }, h('span.cs-ico', icon(ic === 'online' ? 'whatsapp' : ic === 'link' ? 'qr' : ic, 's')), h('b', num(n)), h('span', label))));
+    addBtn.disabled = list.length >= max;
+    addBtn.title = list.length >= max ? `Limite atteinte : ${max} compte(s).` : '';
+  }
 
   function paintAll() {
     for (const c of cards.values()) c.timers.forEach(clearInterval);
     cards.clear();
-    counter.textContent = `${num(list.length)} / ${num(max)} numéro(s)`;
-    addBtn.disabled = list.length >= max;
+    paintSummary();
     if (!list.length) {
-      fill(grid, empty({ icon: 'phone', title: 'Aucun numéro connecté', text: 'Ajoutez votre numéro WhatsApp puis scannez le QR depuis l’application (Réglages → Appareils connectés) ou saisissez le code de liaison.', action: h('button.btn.primary', { on: { click: addDialog } }, icon('plus', 's'), 'Connecter un numéro') }));
+      fill(grid, empty({ icon: 'whatsapp', title: 'Aucun compte WhatsApp', text: 'Ajoutez votre premier numéro puis scannez le QR (WhatsApp → Appareils connectés) ou saisissez le code de liaison sur le téléphone.', action: h('button.btn.primary', { on: { click: () => addDialog() } }, icon('plus', 's'), 'Ajouter un compte') }));
       return;
     }
     fill(grid, ...list.map((c) => renderCard(c)));
     stagger(grid);
   }
-  // Remplace uniquement la carte concernée (les rotations de QR n'entraînent pas un rendu complet).
+  // Remplace uniquement la carte concernée (une rotation de QR ne redessine pas la page).
   function paintOne(c) {
     const old = cards.get(c.number);
     if (!old) return paintAll();
     old.timers.forEach(clearInterval);
     const el = renderCard(c);
     old.el.replaceWith(el);
+    paintSummary();
   }
   const upsert = (snap) => {
     const i = list.findIndex((c) => c.number === snap.number);
@@ -62,98 +76,123 @@ export default async function connections(ctx) {
     const was = c.status;
     Object.assign(c, snap);
     paintOne(c);
-    if (snap.status === 'online' && was !== 'online') toast(`${phone(snap.number)} est connecté.`, 'ok');
+    if (snap.status === 'online' && was !== 'online') toast(`${c.label || phone(snap.number)} est connecté.`, 'ok');
+    if (snap.status === 'logged_out' && was !== 'logged_out') toast(`${c.label || phone(snap.number)} : liaison retirée depuis le téléphone.`, 'err', 7000);
   }));
   const post = (c, path, body) => api(`/api/connections/${c.number}/${path}`, { method: 'POST', body: body || {} }).then((r) => { upsert(r.connection); return r; });
-  const act = (c, path, body, label) => (e) => busy(e.currentTarget, async () => { await post(c, path, body); if (label) toast(label, 'ok'); });
+  const act = (c, path, body, done) => (e) => busy(e.currentTarget, async () => { await post(c, path, body); if (done) toast(done, 'ok'); });
 
   function renderCard(c) {
     const timers = new Set();
     const st = c.status;
-    // Numéro jamais relié (ou liaison échouée) : le panneau de liaison reste proposé quel que soit l'état.
     const linkingNow = (LINKING.includes(st) && !(st === 'connecting' && !c.method)) || (!c.linked && !['online', 'logged_out'].includes(st));
+    const incident = INCIDENT.includes(st);
     const hint = {
-      logged_out: 'WhatsApp a retiré cet appareil lié (déconnexion depuis le téléphone). Les fichiers sont conservés ; reliez le numéro à nouveau pour reprendre.',
-      replaced: 'Cette liaison est utilisée par une autre application ou un autre serveur. Fermez-la, puis reconnectez.',
+      logged_out: 'WhatsApp a retiré cet appareil lié (déconnexion depuis le téléphone). Les fichiers sont conservés ; reliez le compte à nouveau pour reprendre.',
+      replaced: c.lastError || 'Cette session est ouverte ailleurs (code 440). Fermez l’autre application, puis reconnectez.',
       pairing_expired: c.lastError || 'La liaison n’a pas été validée à temps.',
-      unpaired: 'Ce numéro n’est pas encore relié à KEWA.',
       reconnecting: c.lastError || 'Coupure temporaire : KEWA se reconnecte automatiquement.',
-      stopped: 'En pause : les agents ne reçoivent plus les messages de ce numéro.',
+      stopped: 'En pause : les agents et la modération ne reçoivent plus les messages de ce compte.',
       linking: 'Le téléphone a accepté la liaison : finalisation…',
-      error: c.lastError || 'Erreur de connexion.'
+      error: c.lastError || 'Erreur de connexion.',
+      unpaired: c.lastError || null
     }[st];
-    const errorTone = ['logged_out', 'error', 'replaced'].includes(st);
     const actions = [];
-    if (st === 'online') actions.push(h('button.btn.sm', { on: { click: act(c, 'stop', null, 'Numéro mis en pause.') } }, icon('pause', 's'), 'Mettre en pause'));
+    if (st === 'online') {
+      if (can('groups.moderate')) actions.push(link(`/moderation?compte=${c.number}`, { class: 'btn sm primary' }, icon('shield', 's'), 'Groupes'));
+      actions.push(h('button.btn.sm', { on: { click: act(c, 'stop', null, 'Compte mis en pause.') } }, icon('pause', 's'), 'Pause'));
+    }
     if (c.linked && ['offline', 'stopped', 'reconnecting', 'replaced', 'error'].includes(st)) actions.push(h('button.btn.sm.primary', { on: { click: act(c, 'reconnect') } }, icon('refresh', 's'), 'Reconnecter'));
     if (st === 'logged_out') actions.push(h('button.btn.sm.primary', { on: { click: async (e) => {
       const btn = e.currentTarget;
-      if (!(await confirmDialog({ title: 'Relier ce numéro à nouveau ?', message: 'L’ancienne liaison révoquée sera remplacée. Un QR s’affichera : scannez-le avec le téléphone du numéro.', confirm: 'Relier à nouveau' }))) return;
+      if (!(await confirmDialog({ title: 'Relier ce compte à nouveau ?', message: 'L’ancienne liaison, retirée par WhatsApp, sera remplacée. Un QR s’affichera : scannez-le avec le téléphone de ce numéro.', confirm: 'Relier à nouveau' }))) return;
       busy(btn, () => post(c, 'repair', { method: 'qr' }), 'Génération…');
     } } }, icon('qr', 's'), 'Relier à nouveau'));
-    actions.push(h('button.btn.sm.ghost', { on: { click: () => rename(c) } }, icon('edit', 's'), 'Renommer'));
-    actions.push(h('button.btn.sm.ghost', { on: { click: (e) => removeDialog(c, e.currentTarget) } }, icon('trash', 's'), 'Retirer'));
+    const more = h('div.menu-wrap',
+      h('button.btn.sm.ghost.icon-only', { type: 'button', 'aria-label': 'Plus d’actions', 'aria-haspopup': 'menu', on: { click: (e) => toggleMenu(e.currentTarget) } }, icon('more', 's')),
+      h('div.menu', { role: 'menu', hidden: true },
+        h('button', { role: 'menuitem', type: 'button', on: { click: () => rename(c) } }, icon('edit', 's'), 'Renommer'),
+        h('button', { role: 'menuitem', type: 'button', on: { click: () => assignDialog(c) } }, icon('bot', 's'), 'Attribuer des agents'),
+        h('button.danger', { role: 'menuitem', type: 'button', on: { click: (e) => removeDialog(c, e.currentTarget) } }, icon('trash', 's'), 'Retirer le compte')));
+    actions.push(more);
 
-    const el = h('article.card.conn-card', { class: st === 'online' ? 'is-online' : '' },
+    const agents = c.agents || [];
+    const el = h('article.card.conn-card', { class: `st-${st}`, dataset: { number: c.number } },
       h('header.conn-head',
-        h('div.conn-id', h('span.conn-ico', { class: st === 'online' ? 'ok' : errorTone ? 'err' : '' }, icon('whatsapp')),
-          h('div.min0', h('div.conn-name', c.label || phone(c.number)), h('div.tiny.faint', c.label ? phone(c.number) : (c.waName || 'Appareil lié WhatsApp')))),
+        h('div.conn-id',
+          h('span.conn-ico', { class: st === 'online' ? 'ok' : incident ? 'err' : LINKING.includes(st) ? 'gold' : '' }, icon('whatsapp'), st === 'online' ? h('span.pulse-ring') : null),
+          h('div.min0', h('div.conn-name', c.label || phone(c.number)), h('div.tiny.faint.ellipsis', c.label ? phone(c.number) : (c.waName || 'Appareil lié WhatsApp')))),
         tag(CONN, st)),
-      hint && !(linkingNow && ['unpaired', 'pairing_expired'].includes(st) && !c.lastError) ? h('div.notice', { class: errorTone ? 'err' : ['pairing_expired', 'unpaired'].includes(st) ? 'warn' : '' }, icon(errorTone ? 'alert' : 'info'), h('div.small', hint)) : null,
+      hint ? h('div.notice', { class: incident ? 'err' : ['pairing_expired', 'unpaired'].includes(st) ? 'warn' : '' }, icon(incident ? 'alert' : 'info'), h('div.small', hint)) : null,
       linkingNow ? linkPanel(c, timers) : null,
       h('dl.kv.small',
         c.waName ? [h('dt', 'Nom WhatsApp'), h('dd', c.waName)] : null,
         h('dt', c.connectedAt ? 'Connecté' : 'Dernière connexion'), h('dd', c.connectedAt ? ago(new Date(c.connectedAt).toISOString()) : c.lastConnectedAt ? ago(c.lastConnectedAt) : 'jamais'),
-        h('dt', 'Agents reliés'), h('dd', (c.agents || []).length ? h('span.chips', c.agents.map((a) => link(`/mes-agents/${a.id}`, { class: 'tag' }, a.name))) : 'aucun')),
+        h('dt', 'Agents'), h('dd', agents.length ? h('span.chips', agents.map((a) => link(`/mes-agents/${a.id}`, { class: 'tag' }, a.name))) : h('button.link-btn', { type: 'button', on: { click: () => assignDialog(c) } }, 'Attribuer un agent'))),
       h('div.actions', actions));
     cards.set(c.number, { el, timers });
     return el;
   }
+  function toggleMenu(btn) {
+    const menu = btn.nextElementSibling;
+    const open = menu.hidden;
+    document.querySelectorAll('.conn-card .menu').forEach((m) => { m.hidden = true; });
+    menu.hidden = !open;
+    if (open) {
+      const close = (e) => { if (!menu.contains(e.target) && e.target !== btn) { menu.hidden = true; document.removeEventListener('click', close, true); } };
+      setTimeout(() => document.addEventListener('click', close, true));
+      menu.querySelector('button').focus();
+    }
+  }
 
-  // Panneau de liaison : choix QR / code, affichage, compte à rebours, passkey.
+  // Panneau de liaison : choix QR / code, affichage, compte à rebours, renouvellement.
   function linkPanel(c, timers) {
     const method = c.method || 'qr';
     const choose = (m) => (e) => {
-      if (m === method && ['qr', 'pairing', 'connecting'].includes(c.status)) return;
-      busy(e.currentTarget, () => post(c, 'pair', { method: m }), 'Génération…');
+      if (m === method && ((m === 'qr' && ['qr', 'connecting'].includes(c.status)) || (m === 'code' && c.status === 'pairing'))) return;
+      busy(e.currentTarget, () => post(c, 'pair', { method: m }), m === 'qr' ? 'Génération du QR…' : 'Demande du code…');
     };
-    const started = ['qr', 'pairing', 'passkey', 'connecting', 'linking'].includes(c.status);
+    const started = ['qr', 'pairing', 'connecting', 'linking'].includes(c.status);
     const seg = h('div.seg.conn-seg', { role: 'group', 'aria-label': 'Méthode de liaison' },
       h('button', { type: 'button', 'aria-pressed': String(started && method === 'qr'), on: { click: choose('qr') } }, icon('qr', 's'), 'QR code'),
-      h('button', { type: 'button', 'aria-pressed': String(started && method === 'code'), on: { click: choose('code') } }, icon('key', 's'), 'Code de liaison'));
-
+      h('button', { type: 'button', 'aria-pressed': String(started && method === 'code'), on: { click: choose('code') } }, icon('key', 's'), 'Code'));
     let body;
     if (c.status === 'linking') body = h('div.conn-wait', h('span.spin.lg'), h('div.small', 'Liaison acceptée par le téléphone, finalisation…'));
-    else if (c.status === 'passkey' || (c.passkey && c.passkey.step !== 'request')) body = passkeyPanel(c);
     else if (!started) {
       body = h('div.conn-start',
         h('p.small.muted', 'Choisissez comment relier ce numéro. Les deux méthodes créent un appareil lié, comme WhatsApp Web.'),
         h('div.row.wrap',
-          h('button.btn.primary', { on: { click: choose('qr') } }, icon('qr', 's'), c.status === 'pairing_expired' ? 'Générer un nouveau QR' : 'Afficher le QR'),
+          h('button.btn.primary', { on: { click: choose('qr') } }, icon('qr', 's'), c.status === 'pairing_expired' ? 'Nouveau QR' : 'Afficher le QR'),
           h('button.btn', { on: { click: choose('code') } }, icon('key', 's'), c.status === 'pairing_expired' && c.method === 'code' ? 'Nouveau code' : 'Recevoir un code')));
     } else if (method === 'qr') body = qrPanel(c, timers);
     else body = codePanel(c, timers);
     return h('section.conn-link', started ? seg : null, body,
-      c.passkey && c.passkey.step === 'request' && c.status !== 'passkey' ? passkeyOffer(c) : null);
+      h('p.tiny.faint.verify-note', icon('shield', 's'), 'Si le téléphone demande une vérification (empreinte, visage, code ou passkey), elle se fait sur le téléphone lui-même : KEWA n’y a jamais accès.'));
   }
 
-  function countdown(until, total, timers, label) {
+  function countdown(until, total, timers, label, onEnd) {
     const bar = h('div'); const left = h('span.mono');
-    const tick = () => { const ms = (until || 0) - Date.now(); left.textContent = clock(ms); bar.style.setProperty('width', `${Math.max(0, Math.min(100, (ms / total) * 100))}%`); };
+    let ended = false;
+    const tick = () => {
+      const ms = (until || 0) - Date.now();
+      left.textContent = clock(ms);
+      bar.style.setProperty('width', `${Math.max(0, Math.min(100, (ms / total) * 100))}%`);
+      if (ms <= 0 && !ended) { ended = true; if (onEnd) onEnd(); }
+    };
     tick(); timers.add(setInterval(tick, 1000));
     return h('div.stack.xs', h('div.row.between.tiny.faint', h('span', label), left), h('div.progress.thin', bar));
   }
 
   function qrPanel(c, timers) {
-    const steps = h('ol.howto.small', h('li', 'Ouvrez WhatsApp sur le téléphone du ', h('b', phone(c.number)), '.'), h('li', 'Réglages (ou menu ⋮) → Appareils connectés → Connecter un appareil.'), h('li', 'Visez ce QR avec l’appareil photo.'));
+    const steps = h('ol.howto.small', h('li', 'Ouvrez WhatsApp sur le téléphone du ', h('b', phone(c.number)), '.'), h('li', 'Réglages (ou ⋮) → Appareils connectés → Connecter un appareil.'), h('li', 'Visez ce QR avec l’appareil photo.'));
     if (!c.qr) return h('div.conn-qr', h('div.qr-frame.loading', h('span.spin.lg'), h('span.tiny.faint', 'Génération du QR…')), steps);
-    const total = Math.max(1000, (c.qrExpiresAt || Date.now()) - Date.now());
-    return h('div.conn-qr',
-      h('div.qr-frame', h('img', { src: c.qr, alt: `QR de liaison WhatsApp pour ${phone(c.number)}`, width: 232, height: 232 })),
-      h('div.stack.s',
-        steps,
-        countdown(c.qrExpiresAt, total, timers, 'Renouvelé automatiquement dans'),
-        c.lastError ? h('div.notice.warn', icon('alert'), h('div.small', c.lastError)) : null));
+    const total = 30000;
+    const frame = h('div.qr-frame.fresh', h('img', { src: c.qr, alt: `QR de liaison WhatsApp pour ${phone(c.number)}`, width: 232, height: 232 }));
+    return h('div.conn-qr', frame,
+      h('div.stack.s', steps,
+        countdown(c.qrExpiresAt, total, timers, 'Nouveau QR dans', () => frame.classList.add('stale')),
+        c.linkUntil ? countdown(c.linkUntil, 6 * 60000, timers, 'Fin de la tentative dans') : null,
+        h('div.row', h('button.btn.sm.ghost', { on: { click: (e) => busy(e.currentTarget, () => post(c, 'pair', { method: 'qr', fresh: true }), 'Génération…') } }, icon('refresh', 's'), 'Régénérer'))));
   }
 
   function codePanel(c, timers) {
@@ -162,56 +201,49 @@ export default async function connections(ctx) {
     const shown = code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
     const total = Math.max(1000, (c.pairingExpiresAt || Date.now()) - Date.now());
     return h('div.stack.s',
-      h('div.pair-row', h('div.pair-code', { 'aria-label': `Code de liaison ${shown}` }, shown), h('button.btn.sm', { on: { click: () => copy(code) } }, icon('copy', 's'), 'Copier')),
+      h('div.pair-row', h('div.pair-code', { 'aria-label': `Code de liaison ${shown.split('').join(' ')}` }, [...shown].map((ch, i) => h('span', { style: { '--i': i } }, ch))),
+        h('button.btn.sm', { on: { click: () => copy(code) } }, icon('copy', 's'), 'Copier')),
       countdown(c.pairingExpiresAt, total, timers, 'Expire dans'),
       h('ol.howto.small', h('li', 'Sur le téléphone du ', h('b', phone(c.number)), ' : WhatsApp → Réglages → Appareils connectés.'), h('li', 'Connecter un appareil → « Connecter avec le numéro de téléphone ».'), h('li', 'Saisissez le code ci-dessus (8 caractères).')),
       h('div.row', h('button.btn.sm.ghost', { on: { click: (e) => busy(e.currentTarget, () => post(c, 'pair', { method: 'code', fresh: true }), 'Génération…') } }, icon('refresh', 's'), 'Nouveau code')));
   }
 
-  // WhatsApp propose la passkey du compte : seule un appareil qui la détient peut signer (jamais le serveur KEWA).
-  function passkeyOffer(c) {
-    const pk = c.passkey.publicKey;
-    let rp = '';
-    try { rp = (typeof pk === 'string' ? JSON.parse(pk) : pk || {}).rpId || ''; } catch (x) { rp = ''; }
-    const status = h('div.tiny.faint');
-    const btn = h('button.btn.sm', { on: { click: () => busy(btn, async () => {
-      if (!window.PublicKeyCredential || !navigator.credentials) { status.textContent = 'Ce navigateur ne gère pas les passkeys. Utilisez le QR ou le code.'; return; }
-      try {
-        const cred = await navigator.credentials.get({ publicKey: requestOptions(pk) });
-        await post(c, 'passkey', { assertion: assertionJson(cred) });
-      } catch (e) {
-        status.textContent = e && e.name === 'SecurityError' ? `Ce navigateur refuse d’utiliser la passkey WhatsApp depuis KEWA${rp ? ` (elle est liée au domaine ${rp})` : ''}. Validez la liaison depuis le téléphone avec le QR ou le code.`
-          : e && e.name === 'NotAllowedError' ? 'Opération annulée, ou aucune passkey WhatsApp sur cet appareil.' : (e && e.message) || 'Passkey refusée.';
-      }
-    }, 'Vérification…') } }, icon('key', 's'), 'Utiliser une passkey de cet appareil');
-    return h('div.notice.conn-passkey', icon('shield'), h('div.stack.xs',
-      h('div.small', h('b', 'WhatsApp propose aussi la liaison par passkey. '), 'La passkey reste sur l’appareil qui la détient (téléphone, clé de sécurité) : KEWA ne la voit jamais. Le QR ci-dessus reste valable.'),
-      h('div.row.wrap', btn), status));
-  }
-
-  function passkeyPanel(c) {
-    const p = c.passkey || {};
-    if (p.step === 'confirm') {
-      return h('div.stack.s',
-        h('p.small', 'Vérifiez que le téléphone affiche exactement ce code, puis confirmez :'),
-        h('div.pair-code', p.code || '—'),
-        h('div.row.wrap',
-          h('button.btn.primary', { on: { click: (e) => busy(e.currentTarget, () => post(c, 'passkey/confirm', { accept: true }), 'Validation…') } }, icon('check', 's'), 'Le code correspond'),
-          h('button.btn', { on: { click: (e) => busy(e.currentTarget, () => post(c, 'passkey/confirm', { accept: false }), 'Annulation…') } }, icon('x', 's'), 'Il ne correspond pas')));
+  // Attribution des agents installés à ce compte (un agent = un compte ; changement immédiat, vérifié par le serveur).
+  function assignDialog(c) {
+    if (!installs.length) {
+      modal({ title: 'Attribuer des agents', body: empty({ icon: 'bot', title: 'Aucun agent installé', text: 'Installez un agent depuis la marketplace, puis attribuez-le à ce compte.', action: link('/marketplace', { class: 'btn primary' }, icon('store', 's'), 'Ouvrir la marketplace') }), actions: [{ label: 'Fermer', kind: 'ghost' }] });
+      return;
     }
-    if (p.step === 'error') return h('div.notice.err', icon('alert'), h('div.small', p.error || 'La passkey a été refusée. Utilisez le QR ou le code.'));
-    return h('div.conn-wait', h('span.spin.lg'), h('div.small', p.step === 'confirmed' ? 'Code confirmé, liaison en cours…' : 'Vérification de la passkey par WhatsApp…'));
+    const rows = installs.map((a) => {
+      const here = a.connection === c.number;
+      const elsewhere = a.connection && !here ? list.find((x) => x.number === a.connection) : null;
+      const box = h('input', { type: 'checkbox', checked: here });
+      return { a, box, el: h('label.assign-row', box, h('div.min0', h('div.ellipsis', h('b', a.name || 'Agent')), h('div.tiny.faint', elsewhere ? `Actuellement sur ${elsewhere.label || phone(elsewhere.number)}` : a.connection ? 'Sur ce compte' : 'Aucun compte')), tag({ active: ['Actif', 'ok'], paused: ['Suspendu', ''], setup: ['À configurer', 'warn'] }, a.status)) };
+    });
+    modal({ title: `Agents de ${c.label || phone(c.number)}`, body: h('div.stack.s', h('p.small.muted', 'Cochez les agents qui répondent sur ce compte. Un agent ne peut être relié qu’à un seul compte à la fois.'), h('div.assign-list', rows.map((r) => r.el))),
+      actions: [{ label: 'Annuler', kind: 'ghost' }, { label: 'Enregistrer', kind: 'primary', loading: 'Enregistrement…', onClick: async (close) => {
+        const changes = rows.filter((r) => r.box.checked !== (r.a.connection === c.number));
+        try {
+          for (const r of changes) {
+            await api(`/api/installations/${r.a.id}`, { method: 'PATCH', body: { connection: r.box.checked ? c.number : null } });
+            r.a.connection = r.box.checked ? c.number : null;
+          }
+          close();
+          const fresh = await api('/api/connections'); list = fresh.connections; paintAll();
+          toast(changes.length ? 'Attribution enregistrée.' : 'Aucun changement.', 'ok');
+        } catch (e) { toastError(e); }
+      } }] });
   }
 
   function rename(c) {
     const label = input({ value: c.label || '', maxlength: 40, placeholder: 'ex. Boutique Akanda' });
-    modal({ title: 'Nom du numéro', body: field({ label: 'Nom affiché dans KEWA', control: label }), actions: [{ label: 'Annuler', kind: 'ghost' }, { label: 'Enregistrer', kind: 'primary', onClick: async (close) => {
+    modal({ title: 'Nom du compte', body: field({ label: 'Nom affiché dans KEWA', control: label }), actions: [{ label: 'Annuler', kind: 'ghost' }, { label: 'Enregistrer', kind: 'primary', loading: 'Enregistrement…', onClick: async (close) => {
       try { await api(`/api/connections/${c.number}`, { method: 'PATCH', body: { label: label.value } }); c.label = label.value.trim() || null; close(); paintOne(c); toast('Nom enregistré.', 'ok'); } catch (e) { toastError(e); }
     } }] });
   }
   async function removeDialog(c, btn) {
-    if (!(await confirmDialog({ title: `Retirer ${phone(c.number)} ?`, message: 'KEWA retire l’appareil lié dans WhatsApp et supprime la liaison de ce numéro. Les agents reliés passeront « à configurer ». Action définitive ; vous pourrez relier le numéro plus tard.', confirm: 'Retirer le numéro', danger: true }))) return;
-    busy(btn, async () => { await api(`/api/connections/${c.number}`, { method: 'DELETE' }); list = list.filter((x) => x.number !== c.number); paintAll(); toast('Numéro retiré.', 'ok'); }, 'Suppression…');
+    if (!(await confirmDialog({ title: `Retirer ${c.label || phone(c.number)} ?`, message: 'KEWA retire l’appareil lié dans WhatsApp et supprime la session de CE compte uniquement. Les autres comptes ne sont pas touchés. Les agents reliés passeront « à configurer ».', confirm: 'Retirer le compte', danger: true }))) return;
+    busy(btn, async () => { await api(`/api/connections/${c.number}`, { method: 'DELETE' }); list = list.filter((x) => x.number !== c.number); paintAll(); toast('Compte retiré.', 'ok'); }, 'Suppression…');
   }
   function addDialog() {
     const number = input({ inputmode: 'tel', autocomplete: 'tel', placeholder: '+241 07 12 34 56', maxlength: 24, 'aria-describedby': 'num-preview' });
@@ -228,11 +260,11 @@ export default async function connections(ctx) {
       return ok ? n : null;
     };
     number.addEventListener('input', check);
-    modal({ title: 'Connecter un numéro WhatsApp',
+    modal({ title: 'Ajouter un compte WhatsApp',
       body: h('div.stack', field({ label: 'Numéro WhatsApp (international)', control: h('div.stack.xs', number, preview), required: true }), field({ label: 'Nom (facultatif)', control: label }),
         field({ label: 'Méthode de liaison', control: pick }),
-        h('div.notice', icon('shield'), h('div.small', 'KEWA devient un appareil lié de ce numéro, comme WhatsApp Web. La liaison reste sur le serveur KEWA et n’est jamais supprimée sans votre action.'))),
-      actions: [{ label: 'Annuler', kind: 'ghost' }, { label: 'Connecter', kind: 'primary', loading: 'Connexion…', onClick: async (close) => {
+        h('div.notice', icon('shield'), h('div.small', 'KEWA devient un appareil lié de ce numéro, comme WhatsApp Web. La session reste sur le serveur KEWA, isolée des autres comptes, et n’est jamais supprimée sans votre action.'))),
+      actions: [{ label: 'Annuler', kind: 'ghost' }, { label: 'Continuer', kind: 'primary', loading: 'Connexion…', onClick: async (close) => {
         const n = check();
         if (!n) { number.focus(); return; }
         try {
@@ -240,10 +272,11 @@ export default async function connections(ctx) {
           close();
           const fresh = await api('/api/connections'); list = fresh.connections; max = fresh.max;
           paintAll(); upsert(r.connection);
+          const card = cards.get(n); if (card) card.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (e) { toastError(e); }
       } }] });
   }
 
-  paintAll();
-  return h('div', head, grid);
+  load();
+  return root;
 }

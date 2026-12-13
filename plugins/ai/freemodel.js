@@ -147,8 +147,20 @@ async function call(path, body, opts = {}) {
             readRate(res);
             if (res.ok) {
                 if (body.stream) { handed = true; return { res, done }; }
-                let json;
-                try { json = await res.json(); } finally { done(); }
+                // Corps lu en texte puis analysé : une page HTML ou un corps vide (proxy, passerelle) ne doit jamais
+                // remonter en exception brute « Unexpected token » ; c'est une erreur fournisseur, réessayée en nombre limité.
+                let raw = '';
+                try { raw = await res.text(); } finally { done(); }
+                let json = null;
+                try { json = raw ? JSON.parse(raw) : null; } catch (e) { json = null; }
+                if (!json || typeof json !== 'object') {
+                    state.failures++;
+                    const ctype = String(res.headers.get('content-type') || 'inconnu').split(';')[0];
+                    state.lastError = { at: Date.now(), status: res.status, code: 'bad_response', message: `Réponse non JSON du fournisseur IA (${ctype}).` };
+                    log.warn(`FreeModel : réponse non JSON (${ctype}, ${raw.length} octets), tentative ${attempt + 1}/${(AI.maxRetries ?? 2) + 1}.`);
+                    if (attempt < (AI.maxRetries ?? 2) && !(opts.signal && opts.signal.aborted)) { attempt++; await sleep(Math.min(1500 * 2 ** attempt, 10000)); continue; }
+                    throw httpErr(502, 'Le service IA a renvoyé une réponse illisible. Réessayez dans un instant.', 'ai_bad_response');
+                }
                 state.calls++; succeeded();
                 if (json && json.usage) state.tokens += json.usage.total_tokens || 0;
                 return { json };
@@ -225,19 +237,42 @@ async function chat({ model, messages, tools, toolChoice, json = false, temperat
 }
 
 // Génération structurée : JSON demandé, analysé et validé côté serveur (FreeModel ne valide pas la sortie).
-async function structured({ purpose = 'builder', model, system, user, temperature = 0.8, check, attempts = 2 }) {
+// En cas de sortie non conforme : un tour de correction est envoyé (message précis, sans recopier de données sensibles),
+// le nombre de tentatives est borné et chaque échec est journalisé avec sa cause. Aucune sortie non validée n'est renvoyée.
+function why(r, data, checkErr) {
+    if (r.truncated) return 'réponse tronquée (limite de longueur atteinte)';
+    if (!r.content || !String(r.content).trim()) return 'réponse vide';
+    if (!data) return 'texte qui n’est pas un JSON valide';
+    if (Array.isArray(data)) return 'tableau JSON au lieu d’un objet';
+    if (checkErr) return `structure inattendue (${String(checkErr.message || checkErr).slice(0, 80)})`;
+    return 'champs attendus absents ou mal typés';
+}
+async function structured({ purpose = 'builder', model, system, user, temperature = 0.8, check, attempts = 2, shape }) {
     const pref = model || platform.get('builderModel') || null;
     const { model: m, json } = await resolveModel(pref, { needJson: true });
+    const max = Math.max(1, Math.min(3, attempts));
+    const messages = [
+        { role: 'system', content: `${system}\nRéponds uniquement avec un objet JSON valide, sans texte autour, sans balises Markdown.${shape ? `\nForme attendue : ${shape}` : ''}` },
+        { role: 'user', content: user }
+    ];
     let lastErr = null;
-    for (let i = 0; i < attempts; i++) {
-        const r = await chat({ model: m, json, temperature, messages: [
-            { role: 'system', content: `${system}\nRéponds uniquement avec un objet JSON valide, sans texte autour.` },
-            { role: 'user', content: user }
-        ] });
+    for (let i = 0; i < max; i++) {
+        let r;
+        try { r = await chat({ model: m, json, temperature: i ? Math.min(temperature, 0.4) : temperature, messages }); }
+        catch (e) { lastErr = e; if (e.status === 429 || e.code === 'ai_paused') throw e; log.warn(`IA structurée (${purpose}) : appel en échec, tentative ${i + 1}/${max} : ${e.message}`); continue; }
         const data = parseJsonLoose(r.content);
-        if (data && (!check || check(data))) return { data, model: r.model, usage: r.usage };
-        lastErr = httpErr(502, 'L’IA a renvoyé une structure inattendue.', 'ai_bad_json');
-        log.warn(`Sortie IA non conforme (${purpose}), tentative ${i + 1}.`);
+        let ok = false, checkErr = null;
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+            try { ok = !check || !!check(data); } catch (e) { checkErr = e; }
+        }
+        if (ok) { if (i) log.info(`IA structurée (${purpose}) : sortie valide après ${i + 1} tentatives.`); return { data, model: r.model, usage: r.usage }; }
+        const reason = why(r, data, checkErr);
+        log.warn(`IA structurée (${purpose}) : ${reason}, tentative ${i + 1}/${max}.`);
+        lastErr = httpErr(502, 'L’IA a renvoyé une réponse inexploitable. Réessayez dans un instant.', 'ai_bad_json', { reason });
+        if (i + 1 < max) {
+            messages.push({ role: 'assistant', content: String(r.content || '').slice(0, 4000) });
+            messages.push({ role: 'user', content: `Ta réponse précédente est inutilisable : ${reason}. Renvoie uniquement l’objet JSON complet et valide demandé${r.truncated ? ', plus court' : ''}, sans aucun texte autour.` });
+        }
     }
     throw lastErr;
 }

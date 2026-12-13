@@ -17,6 +17,7 @@ module.exports = {
         restart_delay: 4000,
         exp_backoff_restart_delay: 2000,
         max_restarts: 30,
+        stop_exit_codes: [78],          // conflit de port (autre instance KEWA ou autre application) : pas de relance en boucle
         min_uptime: '20s',
         node_args: '--max-old-space-size=1024',
         out_file: 'logs/out.log',

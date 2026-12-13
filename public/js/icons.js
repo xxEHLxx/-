@@ -1,6 +1,15 @@
 // Icônes KEWA : grille 24 px, marge 2 px, trait 1,75, extrémités et angles arrondis, géométrie douce.
 // Signature : un « point solaire » plein sur quelques pictogrammes clés. Aucune bibliothèque externe, aucun emoji.
 const P = {
+  // Modération des groupes
+  'user-plus': '<circle cx="9.5" cy="8" r="3.5"/><path d="M3 19.5c.8-3.2 3.3-5 6.5-5 1.6 0 3 .4 4.1 1.2"/><path d="M18.5 13v6M15.5 16h6"/>',
+  'user-minus': '<circle cx="9.5" cy="8" r="3.5"/><path d="M3 19.5c.8-3.2 3.3-5 6.5-5 1.6 0 3 .4 4.1 1.2"/><path d="M15.5 17h6"/>',
+  'user-x': '<circle cx="9.5" cy="8" r="3.5"/><path d="M3 19.5c.8-3.2 3.3-5 6.5-5 1.6 0 3 .4 4.1 1.2"/><path d="M16 14l5 5M21 14l-5 5"/>',
+  crown: '<path d="M4 17.5L3 7.5l5 4 4-6 4 6 5-4-1 10z"/><path d="M4.5 20.5h15"/>',
+  unlock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 7.7-1.5"/><circle class="dot" cx="12" cy="15.7" r="1.4"/>',
+  ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+  poll: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  warn: '<path d="M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><circle class="dot" cx="12" cy="17" r="1.1"/>',
   // Navigation et interface
   gauge: '<path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16l4.2-4.2"/><circle class="dot" cx="12" cy="16" r="1.7"/><path d="M6.6 11.1l1 .6M12 7.5V8.6M17.4 11.1l-1 .6"/>',
   layers: '<path d="M12 3.5l8.5 4.6L12 12.7 3.5 8.1z"/><path d="M3.5 12.3L12 17l8.5-4.7"/><path d="M3.5 16.2L12 20.8l8.5-4.6"/>',

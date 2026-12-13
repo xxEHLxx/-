@@ -1,6 +1,7 @@
 'use strict';
 
-// Interface web des numéros WhatsApp (moteur Whalibmob) : ajout, liaison par QR, code ou passkey, pause, retrait.
+// Interface web des numéros WhatsApp (moteur Baileys) : ajout, liaison par QR ou code, pause, reconnexion, retrait.
+// Plusieurs numéros par utilisateur : chaque route agit sur un seul numéro, toujours vérifié comme appartenant à l'utilisateur.
 const express = require('express');
 const settings = require('../../settings');
 const db = require('../core/db');
@@ -30,7 +31,7 @@ function view(row, agents) {
     return {
         number: row.number, label: row.label || null, status, linked, method: live.method || null,
         pairingCode: live.pairingCode || null, pairingExpiresAt: live.pairingExpiresAt || null,
-        qr: live.qr || null, qrExpiresAt: live.qrExpiresAt || null, passkey: live.passkey || null,
+        qr: live.qr || null, qrExpiresAt: live.qrExpiresAt || null, linkUntil: live.linkUntil || null,
         waName: live.waName || row.wa_name || null, lastError: live.lastError || (status === 'unpaired' ? null : row.last_error) || null,
         lastConnectedAt: row.last_connected_at || null, connectedAt: live.connectedAt || null, createdAt: row.created_at,
         agents: (agents || []).filter((a) => a.connection_number === row.number).map((a) => ({ id: a.id, name: a.name, status: a.status }))
@@ -88,15 +89,6 @@ function routes() {
     r.post('/:number/reconnect', ownedNumber, rateLimit('wa-reconnect', 20, 60 * 60 * 1000), wrap(async (req, res) => {
         res.send({ connection: await manager.connect(req.conn.number, req.user.id) });
     }));
-    // Passkey : la signature vient de l'authentificateur de l'utilisateur (jamais du serveur), puis confirmation du code.
-    r.post('/:number/passkey', ownedNumber, requirePerm('whatsapp.connect'), rateLimit('wa-passkey', 10, 10 * 60 * 1000), wrap(async (req, res) => {
-        const b = validate(req.body, { assertion: { type: 'object', required: true, maxBytes: 16000, label: 'Réponse passkey' } });
-        res.send({ connection: await manager.passkeyResponse(req.conn.number, b.assertion) });
-    }));
-    r.post('/:number/passkey/confirm', ownedNumber, requirePerm('whatsapp.connect'), rateLimit('wa-passkey', 10, 10 * 60 * 1000), wrap(async (req, res) => {
-        const b = validate(req.body, { accept: { type: 'bool', required: true, label: 'Réponse' } });
-        res.send({ connection: await manager.passkeyConfirm(req.conn.number, b.accept) });
-    }));
     r.post('/:number/stop', ownedNumber, wrap(async (req, res) => {
         await manager.stop(req.conn.number);
         activity.record({ ownerId: req.user.id, number: req.conn.number, type: 'whatsapp.stopped', message: 'Numéro mis en pause depuis KEWA.' });
@@ -118,4 +110,4 @@ function routes() {
     return r;
 }
 
-module.exports = { routes, listFor };
+module.exports = { routes, listFor, ownedNumber };

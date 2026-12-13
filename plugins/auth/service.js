@@ -47,7 +47,8 @@ const isConfiguredAdmin = (email) => ((settings.admin && settings.admin.emails) 
 async function createOwner({ email, name, lang }) {
     // Les adresses listées dans settings.admin.emails reçoivent le rôle administrateur dès la création du compte.
     const role = isConfiguredAdmin(email) ? 'admin' : 'user';
-    return db.run(db.from('owners').insert({ email, name: cleanLine(name, 60) || null, lang: lang === 'en' ? 'en' : 'fr', role, email_verified_at: nowIso() }).select().single(), 'createOwner');
+    // Identifiant fourni par le serveur : compatible avec owners.id TEXT (sans valeur par défaut) comme avec uuid.
+    return db.run(db.from('owners').insert({ id: crypto.randomUUID(), email, name: cleanLine(name, 60) || null, lang: lang === 'en' ? 'en' : 'fr', role, email_verified_at: nowIso() }).select().single(), 'createOwner');
 }
 function publicOwner(o) {
     if (!o) return null;

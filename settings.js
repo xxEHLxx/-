@@ -100,20 +100,26 @@ module.exports = {
     },
 
     whatsapp: {
-        // Moteur unique : Whalibmob, en mode compagnon WhatsApp Web (liaison par QR, code à 8 caractères ou passkey).
-        sessionsDir: 'sessions/whalibmob',  // un dossier par numéro, au format natif de Whalibmob
-        backupsDir: 'sessions/whalibmob/.backups',
-        browser: ['KEWA', 'Chrome', '120.0.0.0'], // affiché sur le téléphone : « Chrome (KEWA) » dans Appareils connectés
+        // Moteur unique : Baileys 7.2.0 (@whiskeysockets/baileys), appareil lié (QR ou code à 8 caractères).
+        sessionsDir: 'sessions/baileys',    // un dossier isolé par numéro (creds.json + clés Signal)
+        backupsDir: 'sessions/baileys/.backups',
+        // Couple système/navigateur reconnu par WhatsApp (obligatoire pour la liaison par code) ; affiché sur le
+        // téléphone dans « Appareils connectés » sous la forme « Chrome (Ubuntu) ».
+        browser: ['Ubuntu', 'Chrome', '22.04.4'],
         pairingCodePrefix: 'KEWA',          // 0 à 8 caractères parmi 1-9 et A-Z sans I, O, U ; vide = code entièrement aléatoire
-        pairingTimeoutMs: 3 * 60 * 1000,    // validité d'un code de liaison ; aucun fichier n'est supprimé à l'expiration
+        pairingTimeoutMs: 3 * 60 * 1000,    // validité affichée d'un code ; aucun fichier n'est supprimé à l'expiration
+        qrTimeoutMs: 30 * 1000,             // durée d'affichage de chaque QR (WhatsApp fournit une série de QR)
         qrRefreshCycles: 2,                 // séries de QR renouvelées automatiquement avant de demander une action
         linkWindowMs: 6 * 60 * 1000,        // durée maximale d'une tentative de liaison
         syncFullHistory: false,             // KEWA n'a pas besoin de l'historique complet : liaison plus rapide
+        connectTimeoutMs: 30 * 1000,
+        queryTimeoutMs: 60 * 1000,
+        keepAliveMs: 25 * 1000,
         restoreConcurrency: 2,              // reconnexions simultanées au démarrage
         restoreSpacingMs: 1500,
         reconnectBaseMs: 5000,
         reconnectMaxMs: 5 * 60 * 1000,
-        logoutConfirmations: 2,             // refus d'authentification consécutifs avant de considérer la liaison révoquée (jamais supprimée)
+        logoutConfirmations: 2,             // refus 401 consécutifs avant de considérer la liaison révoquée (jamais supprimée)
         sendsPerMinute: 25                  // plafond d'envois par numéro
     },
 
@@ -130,6 +136,7 @@ module.exports = {
     // Conservation des données (optimisation Supabase).
     retention: {
         activityDays: 30,
+        moderationDays: 90,                  // historique des actions de modération
         conversationMessagesKept: 14,        // fenêtre glissante conservée par conversation
         conversationIdleDays: 90,
         recordsClosedDays: 365,

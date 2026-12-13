@@ -27,6 +27,7 @@ const ROUTES = [
   ['/atelier/nouveau', 'studio-edit', { auth: true, module: 'module.studio' }],
   ['/atelier/:id', 'studio-edit', { auth: true, module: 'module.studio' }],
   ['/whatsapp', 'connections', { auth: true, module: 'module.connections', title: 'WhatsApp' }],
+  ['/moderation', 'moderation', { auth: true, module: 'module.connections', perms: ['groups.moderate'], title: 'Groupes et modération' }],
   ['/connaissances', 'knowledge', { auth: true, module: 'module.knowledge' }],
   ['/activite', 'activity', { auth: true, module: 'module.activity', title: 'Activité' }],
   ['/ia', 'ai', { auth: true, module: 'module.ai' }],
@@ -52,6 +53,7 @@ const NAV = [
     { href: '/tableau-de-bord', label: 'Tableau de bord', icon: 'gauge' },
     { href: '/mes-agents', label: 'Mes agents', icon: 'bot', also: ['/espace'] },
     { href: '/whatsapp', label: 'WhatsApp', icon: 'whatsapp', perm: 'whatsapp.connect' },
+    { href: '/moderation', label: 'Groupes', icon: 'users', perm: 'groups.moderate' },
     { href: '/activite', label: 'Activité', icon: 'pulse', bell: true }]],
   ['Découvrir et créer', [
     { href: '/marketplace', label: 'Marketplace', icon: 'store', also: ['/agents'] },

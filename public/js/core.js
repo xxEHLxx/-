@@ -249,7 +249,7 @@ export function on(event, fn) {
 export function connectEvents() {
   if (es || !store.user) return;
   es = new EventSource('/api/events');
-  for (const ev of ['activity', 'connection', 'notify']) es.addEventListener(ev, (e) => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } for (const fn of listeners.get(ev) || []) fn(d); });
+  for (const ev of ['activity', 'connection', 'notify', 'moderation']) es.addEventListener(ev, (e) => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } for (const fn of listeners.get(ev) || []) fn(d); });
   es.onerror = () => { if (!store.user) disconnectEvents(); };
 }
 export function disconnectEvents() { if (es) { es.close(); es = null; } }

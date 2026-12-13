@@ -29,6 +29,8 @@ const notices = new TTLCache(60 * 60000, 5000);      // messages ponctuels déj�
 const flood = new Map();                             // groupe|membre -> horodatages (modération)
 const jidUser = (jid) => String(jid || '').split('@')[0].split(':')[0];
 const isGroup = (jid) => String(jid || '').endsWith('@g.us');
+let moderationMod = null;
+const moderation = () => (moderationMod = moderationMod || require('../moderation/engine'));
 
 // Numéro de téléphone réel du contact (résolu par le gestionnaire WhatsApp quand l'expéditeur est un identifiant LID).
 const contactOf = (m) => m.senderPhone || jidUser(m.sender || m.chat);
@@ -64,7 +66,9 @@ async function onMessage(conn, m) {
     const contact = contactOf(m);
     const ctx = { group, chatJid, contact, text: m.text || '', mentioned: m.mentioned, selfIds: manager.selfIds(conn.number) };
     const matching = entries.filter((e) => matchesScope(e, ctx));
-    for (const e of matching.filter((x) => x.bp.mode === 'observer')) moderate(conn, e, m, contact).catch((err) => log.warn('modération :', err.message));
+    // Les agents « observateurs » de modération sont remplacés par la modération du tableau de bord (plugins/moderation),
+    // qui reprend automatiquement leur configuration pour chaque groupe : aucune double sanction.
+    if (!moderation().isReady()) for (const e of matching.filter((x) => x.bp.mode === 'observer')) moderate(conn, e, m, contact).catch((err) => log.warn('modération :', err.message));
     const responder = matching.find((e) => e.bp.mode !== 'observer' && (e.inst.granted_permissions || []).includes('messages.reply'));
     if (!responder) return;
     enqueue(conn, responder, { m, contact, chatJid, group, pushName: m.pushName || null });
@@ -444,6 +448,7 @@ async function onGroupParticipants(conn, u) {
     for (const e of entries) {
         const s = e.inst.scope || {};
         if ((s.groups || []).length && !s.groups.includes(u.id)) continue;
+        if (await moderation().welcomeManaged(conn.number, u.id)) continue; // accueil configuré dans la modération du groupe
         const tpl = cleanText((e.inst.config || {}).welcome_message, 600);
         if (!tpl) continue;
         const members = (u.participants || []).map((p) => (typeof p === 'string' ? p : p.id || p.phoneNumber)).filter(Boolean).slice(0, 10);

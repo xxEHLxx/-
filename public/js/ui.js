@@ -3,7 +3,7 @@ import { h, icon, link, vocab, num, ago, stagger, store } from './core.js';
 
 export const CONN = {
   online: ['En ligne', 'ok'], connecting: ['Connexion…', 'info'], reconnecting: ['Reconnexion…', 'info'], linking: ['Liaison en cours…', 'info'],
-  qr: ['QR à scanner', 'gold'], pairing: ['Code à saisir', 'gold'], passkey: ['Passkey', 'gold'],
+  qr: ['QR à scanner', 'gold'], pairing: ['Code à saisir', 'gold'],
   offline: ['Hors ligne', ''], stopped: ['En pause', ''], unpaired: ['Non relié', 'warn'], pairing_expired: ['Liaison expirée', 'warn'],
   logged_out: ['Retiré par WhatsApp', 'err'], replaced: ['Ouvert ailleurs', 'err'], error: ['Erreur', 'err']
 };

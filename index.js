@@ -45,7 +45,13 @@ app.use(http.securityHeaders);
 app.use(http.cookies);
 app.use(express.json({ limit: S.maxJsonBody || '256kb' }));
 
-app.get('/api/health', (_req, res) => res.send({ ok: dbReady && authReady, configured: dbReady && authReady, uptime: Math.round(process.uptime()), whatsapp: manager.summary(), ai: { configured: ai.configured(), paused: !!ai.status().paused } }));
+// Identifiant d'instance visible uniquement en local : permet à un second démarrage de reconnaître une instance KEWA déjà active.
+const INSTANCE = { pid: process.pid, startedAt: new Date().toISOString(), name: (S.pm2Name || 'kewa') };
+const isLoopback = (ip) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(String(ip || ''));
+app.get('/api/health', (req, res) => {
+    if (isLoopback(req.socket.remoteAddress)) res.set('X-KEWA-Instance', `${INSTANCE.name};pid=${INSTANCE.pid};since=${INSTANCE.startedAt}`);
+    res.send({ ok: dbReady && authReady, configured: dbReady && authReady, uptime: Math.round(process.uptime()), whatsapp: manager.summary(), ai: { configured: ai.configured(), paused: !!ai.status().paused } });
+});
 
 // Informations publiques de la marque (pied de page, réseaux configurés).
 app.get('/api/site', (_req, res) => {
@@ -86,6 +92,7 @@ app.use('/api/installations', auth.requireAuth, agentRoutes.installationRoutes()
 app.use('/api/data', auth.requireAuth, agentRoutes.dataRoutes());
 app.use('/api/studio', auth.requireAuth, agentRoutes.studioRoutes());
 app.use('/api/connections', auth.requireAuth, require('./plugins/whatsapp/routes').routes());
+app.use('/api/moderation', auth.requireAuth, require('./plugins/moderation/routes').routes());
 app.use('/api/activity', auth.requireAuth, activity.routes());
 app.use('/api/ai', auth.requireAuth, require('./plugins/ai/routes').routes());
 app.use('/api/admin', auth.requireAuth, require('./plugins/admin/routes').routes());
@@ -133,6 +140,7 @@ async function boot() {
     await catalog.ensureOfficialPersonas().catch((e) => log.warn('Noms des agents reportés :', e.message));
     await catalog.ensureVisuals().catch((e) => log.warn('Avatars des agents reportés :', e.message));
     runtime.start();
+    await require('./plugins/moderation/engine').start().catch((e) => log.warn('Modération des groupes :', e.message));
     activity.startCleanup();
     await manager.restoreAll().catch((e) => log.error('Restauration WhatsApp :', e.message));
     // Identités de plateforme générées en arrière-plan (sans bloquer le service).
@@ -144,19 +152,50 @@ async function boot() {
     } else if (!ai.configured()) log.warn('Clé FreeModel absente (ai.apiKey) : les agents et le moteur d’identité restent inactifs.');
 }
 
-const server = app.listen(S.port || 3001, S.host || '0.0.0.0', () => {
-    log.info(`KEWA à l’écoute sur ${S.host || '0.0.0.0'}:${S.port || 3001}`);
-    boot().catch((e) => log.error('Démarrage :', e.stack || e.message));
-});
-server.keepAliveTimeout = 65000;
-server.headersTimeout = 66000;
+// ---------- Écoute : une seule instance KEWA par port ----------
+// Code de sortie 78 (configuration) : ecosystem.config.js le déclare dans stop_exit_codes, PM2 ne relance donc pas en boucle.
+const EXIT_CONFLICT = 78;
+const PORT = S.port || 3001;
+const HOST = S.host || '0.0.0.0';
+// Qui occupe déjà le port ? Une instance KEWA se reconnaît à son en-tête local X-KEWA-Instance ; rien d'autre n'est touché.
+function probePort() {
+    return new Promise((resolve) => {
+        const req = require('http').get({ host: '127.0.0.1', port: PORT, path: '/api/health', timeout: 2500 }, (res) => {
+            res.resume();
+            resolve({ busy: true, kewa: res.headers['x-kewa-instance'] || null });
+        });
+        req.on('timeout', () => { req.destroy(); resolve({ busy: true, kewa: null, silent: true }); });
+        req.on('error', (e) => resolve({ busy: e.code !== 'ECONNREFUSED', kewa: null, error: e.code }));
+    });
+}
+function conflict(who) {
+    if (who && who.kewa) log.error(`Une autre instance KEWA écoute déjà sur le port ${PORT} (${who.kewa}). Cette instance s’arrête sans rien modifier. Vérifiez « pm2 ls » : une seule entrée KEWA doit rester (ou arrêtez le « node index.js » lancé à la main).`);
+    else log.error(`Le port ${PORT} est déjà utilisé par une autre application (non KEWA). KEWA ne touche pas aux autres applications : choisissez un port libre dans settings.js (server.port) puis redémarrez.`);
+    process.exit(EXIT_CONFLICT);
+}
+let server = null;
+async function listen() {
+    const who = await probePort();
+    if (who.busy) return conflict(who);
+    server = app.listen(PORT, HOST, () => {
+        log.info(`KEWA à l’écoute sur ${HOST}:${PORT} (pid ${process.pid})`);
+        boot().catch((e) => log.error('Démarrage :', e.stack || e.message));
+    });
+    server.on('error', async (e) => {
+        if (e.code === 'EADDRINUSE') return conflict(await probePort());
+        log.error('Serveur HTTP :', e.message);
+    });
+    server.keepAliveTimeout = 65000;
+    server.headersTimeout = 66000;
+}
+listen();
 
 let stopping = false;
 async function shutdown(signal) {
     if (stopping) return;
     stopping = true;
     log.info(`Arrêt (${signal})…`);
-    server.close();
+    if (server) server.close();
     const hard = setTimeout(() => process.exit(0), 8000);
     hard.unref();
     // Les sessions WhatsApp sont fermées sans déconnexion : elles reprennent au démarrage suivant.

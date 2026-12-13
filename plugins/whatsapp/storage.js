@@ -1,11 +1,14 @@
 'use strict';
 
 /**
- * Stockage des sessions WhatsApp (format natif Whalibmob, mode compagnon WhatsApp Web).
- * - un dossier par numéro : <sessionsDir>/<numéro>/<numéro>.web*.json, écrit par Whalibmob lui-même ;
- * - dossiers en 0700 : les clés ne sont lisibles que par l'utilisateur du processus ;
- * - Whalibmob réécrit <numéro>.web.json sans écriture atomique : une copie chiffrée (security.sessionKey) de ce
- *   fichier est gardée dès que la liaison est établie, et restaurée seulement si le fichier a disparu ou est illisible ;
+ * Stockage des sessions WhatsApp (Baileys 7.2.0, appareil lié).
+ * - un dossier isolé par numéro : <sessionsDir>/<numéro>/creds.json + une clé Signal par fichier ;
+ * - lecture/écriture par l'état d'authentification fichier de Baileys (écriture atomique .tmp + rename, copie .bak
+ *   relue en cas de fichier tronqué, verrou par fichier). SQLite (useSqliteAuthState) n'est volontairement pas utilisé :
+ *   Supabase reste l'unique base et aucun moteur de base locale n'est ajouté ;
+ * - dossiers en 0700 et fichiers en 0600 : les clés ne sont lisibles que par l'utilisateur du processus ;
+ * - une copie chiffrée (AES-256-GCM, security.sessionKey) de creds.json est gardée dès que la liaison est établie,
+ *   et restaurée seulement si creds.json et sa copie .bak ont disparu ou sont illisibles ;
  * - suppression UNIQUEMENT sur action explicite de l'utilisateur (retrait du numéro ou nouvelle liaison demandée).
  */
 const fs = require('fs');
@@ -17,8 +20,8 @@ const { log, cleanNum } = require('../core/util');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const W = settings.whatsapp;
-const SESSIONS = path.resolve(ROOT, W.sessionsDir || 'sessions/whalibmob');
-const BACKUPS = path.resolve(ROOT, W.backupsDir || 'sessions/whalibmob/.backups');
+const SESSIONS = path.resolve(ROOT, W.sessionsDir || 'sessions/baileys');
+const BACKUPS = path.resolve(ROOT, W.backupsDir || path.join(W.sessionsDir || 'sessions/baileys', '.backups'));
 const DIR_MODE = settings.security.dirMode || 0o700;
 const FILE_MODE = settings.security.fileMode || 0o600;
 
@@ -41,20 +44,22 @@ function openSealed(text) {
 
 const mkdir = (dir) => { try { fs.mkdirSync(dir, { recursive: true, mode: DIR_MODE }); fs.chmodSync(dir, DIR_MODE); } catch (e) { /* existe */ } };
 const sessionDir = (number) => path.join(SESSIONS, cleanNum(number));
-const storeFile = (number) => path.join(sessionDir(number), `${cleanNum(number)}.web.json`);
-const backupFile = (number) => path.join(BACKUPS, `${cleanNum(number)}.web.bak`);
+const credsFile = (number) => path.join(sessionDir(number), 'creds.json');
+const backupFile = (number) => path.join(BACKUPS, `${cleanNum(number)}.creds.bak`);
 
 function writeAtomicSync(file, content) {
     const tmp = `${file}.tmp`;
     fs.writeFileSync(tmp, content, { mode: FILE_MODE });
     fs.renameSync(tmp, file);
 }
+function parseFile(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; } }
 
-function readStore(number) {
-    try { return JSON.parse(fs.readFileSync(storeFile(number), 'utf8')); } catch (e) { return null; }
-}
-// Une session est liée quand WhatsApp a attribué un emplacement d'appareil compagnon à ce dossier.
-const isLinked = (store) => !!(store && store.registered && store.me && store.me.id);
+// creds.json (ou sa copie .bak écrite par Baileys pendant une écriture interrompue).
+function readCreds(number) { return parseFile(credsFile(number)) || parseFile(`${credsFile(number)}.bak`); }
+// Liée = WhatsApp a signé l'identité de cet appareil compagnon (pair-success). Un code demandé mais jamais saisi
+// renseigne creds.me sans « account » : ce n'est pas une liaison.
+const isLinkedCreds = (creds) => !!(creds && creds.me && creds.me.id && creds.account);
+const isLinked = (number) => isLinkedCreds(readCreds(number));
 
 function prepare(number) {
     mkdir(SESSIONS);
@@ -62,17 +67,14 @@ function prepare(number) {
     restoreIfBroken(number);
 }
 
-// Restaure <numéro>.web.json depuis la copie chiffrée s'il a disparu ou ne se lit plus (écriture interrompue).
+// Restaure creds.json depuis la copie chiffrée si ni creds.json ni creds.json.bak ne se lisent plus.
 function restoreIfBroken(number) {
-    const file = storeFile(number);
-    let broken = !fs.existsSync(file);
-    if (!broken) { try { JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { broken = true; } }
-    if (!broken) return false;
+    if (readCreds(number)) return false;
     const bak = backupFile(number);
     if (!fs.existsSync(bak)) return false;
     try {
-        writeAtomicSync(file, openSealed(fs.readFileSync(bak, 'utf8')));
-        log.warn(`Session ${cleanNum(number)} : fichier de liaison absent ou illisible, restauré depuis la copie chiffrée.`);
+        writeAtomicSync(credsFile(number), openSealed(fs.readFileSync(bak, 'utf8')));
+        log.warn(`Session ${cleanNum(number)} : identifiants absents ou illisibles, restaurés depuis la copie chiffrée.`);
         return true;
     } catch (e) { log.error(`Restauration de la session ${cleanNum(number)} impossible :`, e.message); return false; }
 }
@@ -80,8 +82,8 @@ function restoreIfBroken(number) {
 const lastBackup = new Map();
 async function backup(number) {
     try {
-        const content = await fsp.readFile(storeFile(number), 'utf8');
-        if (!isLinked(JSON.parse(content))) return false; // seule une session liée mérite une copie
+        const content = await fsp.readFile(credsFile(number), 'utf8');
+        if (!isLinkedCreds(JSON.parse(content))) return false; // seule une session liée mérite une copie
         const sha = crypto.createHash('sha256').update(content).digest('hex');
         if (lastBackup.get(number) === sha) return false;
         mkdir(BACKUPS);
@@ -91,8 +93,17 @@ async function backup(number) {
     } catch (e) { return false; }
 }
 
+// Resserre les droits des fichiers écrits par Baileys (créés avec l'umask du processus).
+function tighten(number) {
+    const dir = sessionDir(number);
+    try {
+        fs.chmodSync(dir, DIR_MODE);
+        for (const f of fs.readdirSync(dir)) { try { fs.chmodSync(path.join(dir, f), FILE_MODE); } catch (e) { /* fichier en cours de rotation */ } }
+    } catch (e) { /* dossier absent */ }
+}
+
 function listLinked() {
-    try { return fs.readdirSync(SESSIONS).filter((d) => /^\d{6,16}$/.test(d) && isLinked(readStore(d))); } catch (e) { return []; }
+    try { return fs.readdirSync(SESSIONS).filter((d) => /^\d{6,16}$/.test(d) && isLinked(d)); } catch (e) { return []; }
 }
 
 // Suppression explicite (action utilisateur uniquement).
@@ -102,7 +113,7 @@ function removeSession(number, { keepBackup = false } = {}) {
     lastBackup.delete(cleanNum(number));
 }
 
-// Verrou de processus : deux processus sur les mêmes sessions se déconnecteraient mutuellement en boucle.
+// Verrou de processus : deux processus sur les mêmes sessions se déconnecteraient mutuellement (code 440) en boucle.
 const LOCK = path.join(SESSIONS, '.kewa.lock');
 function acquireProcessLock() {
     mkdir(SESSIONS);
@@ -113,9 +124,14 @@ function acquireProcessLock() {
         }
     } catch (e) { /* pas de verrou */ }
     fs.writeFileSync(LOCK, String(process.pid), { mode: FILE_MODE });
-    const release = () => { try { if (fs.readFileSync(LOCK, 'utf8') === String(process.pid)) fs.unlinkSync(LOCK); } catch (e) { /* ignoré */ } };
-    process.on('exit', release);
     return { ok: true };
 }
+function releaseProcessLock() { try { if (fs.readFileSync(LOCK, 'utf8') === String(process.pid)) fs.unlinkSync(LOCK); } catch (e) { /* ignoré */ } }
 
-module.exports = { SESSIONS, sessionDir, prepare, readStore, isLinked, backup, listLinked, removeSession, acquireProcessLock };
+// Anciennes sessions Whalibmob : format incompatible avec Baileys, conservées telles quelles (jamais supprimées).
+function legacySessions() {
+    const dir = path.resolve(ROOT, 'sessions/whalibmob');
+    try { return fs.readdirSync(dir).filter((d) => /^\d{6,16}$/.test(d)); } catch (e) { return []; }
+}
+
+module.exports = { SESSIONS, sessionDir, prepare, readCreds, isLinked, isLinkedCreds, backup, tighten, listLinked, removeSession, acquireProcessLock, releaseProcessLock, legacySessions };
