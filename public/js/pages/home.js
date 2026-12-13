@@ -1,4 +1,4 @@
-// Site public : intro de marque, hero, fonctionnement, agents réels, marketplace, univers KEWA, appel à l'action.
+// Site public : intro de marque, hero, fonctionnement, gestion WhatsApp, agents réels, marketplace, univers KEWA, appel à l'action.
 // Toutes les données affichées viennent de l'API (agents publiés, catégories réelles) ; rien n'est simulé.
 import { h, icon, link, api, store, vocab, num, reducedMotion } from '../core.js';
 import { brandIntro, logoNode, counter } from '../site.js';
@@ -71,6 +71,31 @@ function hero(agents) {
           h('span', icon('shield-check'), 'Publication validée par un humain'),
           h('span', icon('lock'), 'Secrets gardés côté serveur'))),
       h('div.hero-visual', orbit(agents))));
+}
+
+// Ce que KEWA gère sur WhatsApp : comptes multiples, modération graphique, automatisations (fonctions réelles du tableau de bord).
+function platform() {
+  const feats = [
+    ['whatsapp', 'Plusieurs numéros', 'Reliez plusieurs comptes WhatsApp par QR ou code à 8 caractères. Chacun garde sa session, ses agents et ses groupes, sans jamais gêner les autres.'],
+    ['shield', 'Modération automatique', 'Anti-lien avec domaines autorisés ou interdits, anti-spam, anti-flood, détection d’arnaques, avertissements et sanction automatique.'],
+    ['users', 'Membres et admins', 'Ajoutez, retirez, nommez ou rétrogradez des membres en un clic, avec le résultat exact renvoyé par WhatsApp pour chacun.'],
+    ['lock', 'Groupes protégés', 'Envoi réservé aux admins, infos verrouillées, approbation des adhésions, lien d’invitation et rétablissement automatique des réglages.'],
+    ['bot', 'Automatisations', 'Des agents IA répondent, prennent les commandes et relancent vos clients, sur le numéro de votre choix, dans les limites que vous fixez.'],
+    ['history', 'Historique complet', 'Chaque action, automatique ou manuelle, est tracée avec sa raison et son résultat réel : rien n’est présenté comme réussi s’il a échoué.']
+  ];
+  const preview = h('div.pf-preview', { dataset: { reveal: '' }, 'aria-hidden': 'true' },
+    h('div.pf-bar', h('i'), h('i'), h('i'), h('span', 'Aperçu illustratif · Groupes')),
+    h('div.pf-body',
+      ...[['link', 'Anti-lien', 'Supprimer + avertir', true], ['bolt', 'Anti-flood', '6 messages / 10 s', true], ['shield', 'Anti-arnaque', 'Supprimer + avertir', true], ['handshake', 'Message d’accueil', 'Règles incluses', false]].map(([ic, t, d, on], i) =>
+        h('div.pf-rule', { style: { '--d': i } }, h('span.pf-ico', icon(ic, 's')), h('span.pf-txt', h('b', t), h('small', d)), h('span.pf-switch', { class: on ? 'on' : '' }))),
+      h('div.pf-log', icon('check', 's'), h('span', 'Message avec lien supprimé · avertissement 1/3'))));
+  return h('section.sec.alt#plateforme',
+    h('div.container.pf-grid',
+      h('div',
+        h('div.sec-head', { dataset: { reveal: '' } }, h('span.kicker', 'Tableau de bord WhatsApp'), h('h2', 'Vos numéros et vos groupes, ', h('em', 'gérés sans commande'), '.'),
+          h('p', 'Tout se règle à la souris depuis le web : aucune commande à taper dans les discussions. Chaque groupe a ses propres règles.')),
+        h('div.pf-feats', feats.map(([ic, t, p], i) => h('div.pf-feat', { dataset: { reveal: '' }, style: { '--d': i } }, h('span.pf-fi', icon(ic)), h('div', h('h3', t), h('p', p)))))),
+      preview));
 }
 
 function journey() {
@@ -169,5 +194,5 @@ export default async function home() {
     }).catch(() => featured.appendChild(stage(agents[0], { demo: false })));
   }
   const intro = brandIntro();
-  return h('div.home', intro, hero(agents), journey(), agentsSection(agents, list.total || 0, featured), marketplaceSection(cats), universe(), ctaBand());
+  return h('div.home', intro, hero(agents), journey(), platform(), agentsSection(agents, list.total || 0, featured), marketplaceSection(cats), universe(), ctaBand());
 }
