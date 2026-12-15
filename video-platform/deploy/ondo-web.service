@@ -1,0 +1,21 @@
+# /etc/systemd/system/ondo-web.service — serveur HTTP (API + site).
+[Unit]
+Description=Ondo (web)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ondo
+WorkingDirectory=/opt/ondo/video-platform
+# Secrets : fichier lisible par root uniquement (chmod 600), hors du dépôt.
+EnvironmentFile=/etc/ondo/ondo.env
+ExecStart=/usr/bin/node index.js --role=web
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

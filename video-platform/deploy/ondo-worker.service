@@ -1,0 +1,24 @@
+# /etc/systemd/system/ondo-worker.service — traitement vidéo et maintenance automatique.
+[Unit]
+Description=Ondo (worker)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ondo
+WorkingDirectory=/opt/ondo/video-platform
+EnvironmentFile=/etc/ondo/ondo.env
+Environment=WORK_DIR=/var/tmp/ondo BACKUP_DIR=/var/backups/ondo
+ExecStartPre=+/usr/bin/install -d -o ondo -g ondo /var/tmp/ondo /var/backups/ondo
+ExecStart=/usr/bin/node index.js --role=worker
+Restart=always
+RestartSec=5
+# Laisse au traitement en cours le temps de se mettre en pause proprement (il reprendra ensuite).
+TimeoutStopSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/tmp/ondo /var/backups/ondo
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

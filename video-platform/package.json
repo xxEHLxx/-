@@ -1,0 +1,41 @@
+{
+  "name": "ondo-video-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ondo — plateforme vidéo indépendante, gratuite et sans publicité (Node.js, Supabase, Cloudflare R2).",
+  "main": "index.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "start:web": "node index.js --role=web",
+    "start:worker": "node index.js --role=worker",
+    "dev": "node --watch index.js",
+    "test": "node --test --test-concurrency=1 'tests/unit/*.test.js'",
+    "test:media": "node --test --test-concurrency=1 'tests/media/*.test.js'",
+    "test:integration": "node --test --test-concurrency=1 'tests/integration/*.test.js'",
+    "test:e2e": "node tests/e2e/run.js",
+    "db:migrate": "node scripts/migrate.js",
+    "backup": "node scripts/backup.js",
+    "check:config": "node scripts/check-config.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "@aws-sdk/s3-request-presigner": "^3.1190.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "hls.js": "^1.7.5",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2"
+  }
+}

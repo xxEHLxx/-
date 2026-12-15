@@ -1,0 +1,6 @@
+# Exemple de proxy inverse (HTTPS automatique). Les envois vidéo ne passent pas par ce serveur :
+# ils vont directement du navigateur vers R2.
+ondo.example {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

@@ -1,0 +1,11 @@
+# /etc/systemd/system/ondo-backup.service — sauvegarde logique quotidienne de la base (voir ondo-backup.timer).
+[Unit]
+Description=Ondo (sauvegarde de la base)
+
+[Service]
+Type=oneshot
+User=ondo
+WorkingDirectory=/opt/ondo/video-platform
+EnvironmentFile=/etc/ondo/ondo.env
+Environment=BACKUP_DIR=/var/backups/ondo
+ExecStart=/usr/bin/node scripts/backup.js --upload
