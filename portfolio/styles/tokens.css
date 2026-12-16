@@ -1,108 +1,110 @@
 /* ==========================================================================
-   tokens.css — design tokens of the WARREN LIONEL® identity
-   "Signal" system: ink, coal, graphite, paper + one electric accent.
-   Colors are mirrored in settings.js (theme.colors) and re-applied at boot.
+   tokens.css — colours, type, spacing, radii, motion
+   Light theme by default, dark theme from the system preference.
+   The accent can be overridden from settings.js (theme.accent).
    ========================================================================== */
 
 :root {
-  /* Palette ---------------------------------------------------------------- */
-  --ink: #0b0b0c;
-  --coal: #131315;
-  --graphite: #1d1d20;
-  --slate: #2a2a2f;
-  --paper: #ece8df;
-  --paper-deep: #ded9cd;
-  --accent: #ff5a1f; /* Signal orange — graphic use + text on dark */
-  --accent-ink: #b23100; /* AA text on paper */
+  color-scheme: light dark;
 
-  --fog: #8d8a84; /* secondary text on dark, 5.9:1 on ink */
-  --fog-ink: #5d5a54; /* secondary text on paper, 5.6:1 */
+  /* Colour — light */
+  --bg: #f7f5f0;
+  --bg-soft: #efece5;
+  --surface: #fdfcf9;
+  --ink: #1c1b19;
+  --ink-soft: #3d3b37;
+  --muted: #65615a;
+  --line: #e2ded5;
+  --line-strong: #cdc8bd;
+  --accent: #b8401a;
+  --accent-soft: #f4e3da;
+  --on-accent: #ffffff;
+  --ok: #2f6b4f;
+  --warn: #9a5b12;
+  --selection: #f1d9cc;
 
-  /* Semantic — default (dark) surface ---------------------------------------- */
-  --bg: var(--ink);
-  --bg-raised: var(--coal);
-  --fg: var(--paper);
-  --fg-muted: var(--fog);
-  --line: rgba(236, 232, 223, 0.14);
-  --line-strong: rgba(236, 232, 223, 0.32);
-  --signal: var(--accent);
-  --signal-text: var(--accent);
-  --selection: var(--accent);
-
-  /* Type families -------------------------------------------------------------- */
-  --font-sans: 'Archivo', 'Helvetica Neue', Arial, system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', 'Times New Roman', Georgia, serif;
+  /* Type */
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Type scale — fluid ------------------------------------------------------- */
-  --fs-mega: clamp(2.6rem, 14.6vw, 21rem);
-  --fs-display: clamp(3rem, 10.5vw, 12rem);
-  --fs-h1: clamp(2.6rem, 7.2vw, 7.6rem);
-  --fs-h2: clamp(2rem, 4.8vw, 5rem);
-  --fs-h3: clamp(1.4rem, 2.3vw, 2.1rem);
-  --fs-h4: clamp(1.15rem, 1.4vw, 1.35rem);
-  --fs-lead: clamp(1.2rem, 1.1rem + 0.9vw, 2rem);
-  --fs-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
-  --fs-small: 0.875rem;
-  --fs-meta: 0.6875rem;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.9375rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.1875rem;
+  --fs-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.4375rem);
+  --fs-xl: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --fs-2xl: clamp(1.875rem, 1.5rem + 1.6vw, 2.875rem);
 
-  /* Layout ------------------------------------------------------------------- */
-  --margin: clamp(1rem, 4vw, 4rem);
-  --gutter: clamp(0.75rem, 1.6vw, 2rem);
-  --cols: 12;
-  --max: 120rem;
-  --header-h: 4.5rem;
-  --section-y: clamp(5rem, 12vw, 12rem);
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.65;
 
-  /* Shape -------------------------------------------------------------------- */
-  --hair: 1px;
-  --radius: 2px;
+  --measure: 38rem;
+  --measure-wide: 46rem;
 
-  /* Motion ------------------------------------------------------------------- */
+  /* Space (4px base) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+
+  --gutter: clamp(1.25rem, 0.8rem + 2.2vw, 2.5rem);
+  --section: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  --shell: 72rem;
+  --header-h: 4rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
-  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
-  --dur-fast: 0.2s;
-  --dur: 0.45s;
-  --dur-slow: 0.9s;
+  --t-fast: 160ms;
+  --t: 260ms;
+  --t-slow: 600ms;
 
-  /* Layers ------------------------------------------------------------------- */
-  --z-texture: 1;
-  --z-header: 50;
-  --z-menu: 60;
-  --z-toast: 70;
-  --z-cursor: 80;
-  --z-transition: 90;
-  --z-preloader: 100;
+  --shadow-hover: 0 1px 2px rgb(28 27 25 / 0.05), 0 8px 24px -12px rgb(28 27 25 / 0.18);
 
-  color-scheme: dark;
+  /* Generated illustrations (scripts/covers.js) */
+  --cv-bg: #ece7dd;
+  --cv-bg2: #e1dbcf;
+  --cv-line: rgba(28, 27, 25, 0.13);
+  --cv-strong: rgba(28, 27, 25, 0.46);
+  --cv-fg: #1c1b19;
+  --cv-accent: #b8401a;
 }
 
-/* Paper (light) surface — any element can switch with data-surface="paper" */
-[data-surface='paper'] {
-  --bg: var(--paper);
-  --bg-raised: var(--paper-deep);
-  --fg: var(--ink);
-  --fg-muted: var(--fog-ink);
-  --line: rgba(11, 11, 12, 0.14);
-  --line-strong: rgba(11, 11, 12, 0.34);
-  --signal-text: var(--accent-ink);
-  color-scheme: light;
-}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --bg-soft: #1d1c1a;
+    --surface: #1a1918;
+    --ink: #ecebe6;
+    --ink-soft: #cfcdc6;
+    --muted: #a29f96;
+    --line: #2d2c29;
+    --line-strong: #444240;
+    --accent: #f07c4a;
+    --accent-soft: #3a2419;
+    --on-accent: #1a0f0a;
+    --ok: #79c29d;
+    --warn: #e2a85b;
+    --selection: #5a3322;
+    --shadow-hover: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
 
-[data-surface='graphite'] {
-  --bg: var(--graphite);
-  --bg-raised: var(--slate);
-}
-
-[data-surface='signal'] {
-  --bg: var(--accent);
-  --bg-raised: #ff6f3a;
-  --fg: var(--ink);
-  --fg-muted: rgba(11, 11, 12, 0.8);
-  --line: rgba(11, 11, 12, 0.2);
-  --line-strong: rgba(11, 11, 12, 0.45);
-  --signal: var(--ink);
-  --signal-text: var(--ink);
-  color-scheme: light;
+    --cv-bg: #1f1e1c;
+    --cv-bg2: #292826;
+    --cv-line: rgba(236, 235, 230, 0.12);
+    --cv-strong: rgba(236, 235, 230, 0.42);
+    --cv-fg: #ecebe6;
+    --cv-accent: #f07c4a;
+  }
 }

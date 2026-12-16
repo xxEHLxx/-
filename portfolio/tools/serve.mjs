@@ -93,5 +93,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`WARREN LIONEL® — http://localhost:${PORT}`);
+  console.log(`Portfolio — http://localhost:${PORT}`);
 });

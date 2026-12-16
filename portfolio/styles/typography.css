@@ -1,58 +1,49 @@
 /* ==========================================================================
-   typography.css — self-hosted variable fonts + typographic system
-   Archivo (wdth 62–125, wght 100–900) · Instrument Serif · JetBrains Mono
+   typography.css — fonts and text styles
+   Instrument Sans (variable: weight 400–700, width 75–100) for everything,
+   JetBrains Mono only for code and small technical labels.
    ========================================================================== */
 
 @font-face {
-  font-family: 'Archivo';
-  src: url('/assets/fonts/archivo-variable.woff2') format('woff2-variations'),
-    url('/assets/fonts/archivo-variable.woff2') format('woff2');
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-family: 'Instrument Sans';
   font-style: normal;
   font-display: swap;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  src: url('/assets/fonts/instrument-sans-latin.woff2') format('woff2-variations'), url('/assets/fonts/instrument-sans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-  font-family: 'Instrument Serif';
-  src: url('/assets/fonts/instrument-serif.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'Instrument Sans';
   font-style: normal;
   font-display: swap;
-}
-
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('/assets/fonts/instrument-serif-italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  src: url('/assets/fonts/instrument-sans-latin-ext.woff2') format('woff2-variations'), url('/assets/fonts/instrument-sans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
   font-family: 'JetBrains Mono';
-  src: url('/assets/fonts/jetbrains-mono-variable.woff2') format('woff2-variations'),
-    url('/assets/fonts/jetbrains-mono-variable.woff2') format('woff2');
-  font-weight: 100 800;
   font-style: normal;
   font-display: swap;
+  font-weight: 100 800;
+  src: url('/assets/fonts/jetbrains-mono-variable.woff2') format('woff2-variations'), url('/assets/fonts/jetbrains-mono-variable.woff2') format('woff2');
 }
-
-/* Base ------------------------------------------------------------------------ */
 
 html {
   font-family: var(--font-sans);
   font-size: 100%;
-  font-variation-settings: 'wdth' 100;
+  color: var(--ink);
+  background: var(--bg);
+  font-kerning: normal;
+  font-optical-sizing: auto;
 }
 
 body {
-  font-size: var(--fs-body);
-  font-weight: 380;
-  line-height: 1.55;
-  color: var(--fg);
-  background: var(--bg);
-  font-feature-settings: 'kern', 'liga', 'calt';
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
 }
 
 ::selection {
@@ -60,178 +51,94 @@ body {
   color: var(--ink);
 }
 
-strong,
-b {
-  font-weight: 640;
+h1,
+h2,
+h3,
+h4,
+.t-h1,
+.t-h2,
+.t-h3 {
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--ink);
 }
 
-em {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: 0;
+h1,
+.t-h1 {
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.022em;
 }
 
+h2,
+.t-h2 {
+  font-size: var(--fs-xl);
+}
+
+h3,
+.t-h3 {
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+  letter-spacing: -0.01em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.t-lead {
+  font-size: var(--fs-lg);
+  line-height: 1.55;
+  color: var(--ink-soft);
+  max-width: var(--measure);
+}
+
+.t-body {
+  max-width: var(--measure);
+  color: var(--ink-soft);
+}
+
+.t-body > * + * {
+  margin-top: var(--s-4);
+}
+
+.t-small {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+.t-muted {
+  color: var(--muted);
+}
+
+/* Small label above a heading: sentence case, no wide tracking */
+.t-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.t-mono,
 code,
 kbd,
 samp {
   font-family: var(--font-mono);
-  font-size: 0.88em;
-}
-
-/* Display classes ------------------------------------------------------------- */
-
-.t-mega,
-.t-display,
-.t-h1,
-.t-h2 {
-  font-family: var(--font-sans);
-  font-variation-settings: 'wdth' var(--wdth, 125), 'wght' var(--wght, 780);
-  font-weight: 780;
-  text-transform: uppercase;
-  line-height: 0.84;
-  letter-spacing: -0.035em;
-}
-
-.t-mega {
-  font-size: var(--fs-mega);
-  line-height: 0.8;
-  letter-spacing: -0.045em;
-}
-
-.t-display {
-  font-size: var(--fs-display);
-}
-
-.t-h1 {
-  font-size: var(--fs-h1);
-  line-height: 0.88;
-}
-
-.t-h2 {
-  font-size: var(--fs-h2);
-  line-height: 0.92;
-  letter-spacing: -0.03em;
-}
-
-.t-h3 {
-  font-size: var(--fs-h3);
-  font-variation-settings: 'wdth' 112, 'wght' 620;
-  font-weight: 620;
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-}
-
-.t-h4 {
-  font-size: var(--fs-h4);
-  font-variation-settings: 'wdth' 106, 'wght' 600;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.005em;
-}
-
-.t-lead {
-  font-size: var(--fs-lead);
-  font-weight: 360;
-  line-height: 1.28;
-  letter-spacing: -0.012em;
-}
-
-.t-body {
-  font-size: var(--fs-body);
-}
-
-.t-small {
-  font-size: var(--fs-small);
-  line-height: 1.5;
-}
-
-/* Editorial serif — used for accents inside display titles */
-.t-serif {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: -0.01em;
-  font-variation-settings: normal;
-}
-
-.t-display .t-serif,
-.t-h1 .t-serif,
-.t-h2 .t-serif,
-.t-mega .t-serif {
-  font-size: 1.08em;
-  line-height: 0.8;
-  letter-spacing: -0.02em;
-}
-
-/* Technical metadata */
-.t-meta {
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  font-weight: 450;
-  line-height: 1.45;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-variation-settings: normal;
-}
-
-.t-mono {
-  font-family: var(--font-mono);
-  font-variation-settings: normal;
+  font-size: 0.875em;
   letter-spacing: 0;
 }
 
-.t-mono {
-  font-family: var(--font-mono);
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--bg-soft);
 }
 
-.t-index {
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  letter-spacing: 0.1em;
-  color: var(--signal-text);
-}
-
-.t-wide {
-  font-variation-settings: 'wdth' 125, 'wght' var(--wght, 700);
-}
-
-.t-narrow {
-  font-variation-settings: 'wdth' 70, 'wght' var(--wght, 700);
-}
-
-.t-muted {
-  color: var(--fg-muted);
-}
-
-.t-signal {
-  color: var(--signal-text);
-}
-
-.t-balance {
-  text-wrap: balance;
-}
-
-.t-pretty {
-  text-wrap: pretty;
-}
-
-/* Long-form text ---------------------------------------------------------------- */
-
-.prose {
-  max-width: 62ch;
-  text-wrap: pretty;
-}
-
-.prose > * + * {
-  margin-top: 1.1em;
-}
-
-.prose p {
-  color: color-mix(in srgb, var(--fg) 86%, transparent);
-}
-
-.prose strong {
-  color: var(--fg);
+strong {
+  font-weight: 600;
+  color: var(--ink);
 }

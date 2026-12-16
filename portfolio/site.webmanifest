@@ -1,11 +1,11 @@
 {
-  "name": "WARREN LIONEL®",
-  "short_name": "WL®",
-  "description": "Portfolio de WARREN LIONEL®, développeur indépendant.",
+  "name": "Lionel Melo",
+  "short_name": "Lionel Melo",
+  "description": "Portfolio de Lionel Melo, développeur et créateur de projets numériques.",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#0b0b0c",
-  "theme_color": "#0b0b0c",
+  "background_color": "#f7f5f0",
+  "theme_color": "#f7f5f0",
   "lang": "fr",
   "icons": [
     { "src": "/assets/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" },

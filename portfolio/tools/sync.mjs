@@ -12,7 +12,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { settings } from '../settings.js';
-import { projects } from '../data/projects.js';
+import { caseStudies as projects } from '../data/projects.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const base = settings.site.url.replace(/\/$/, '');
@@ -22,11 +22,11 @@ const sameAs = settings.social.filter((s) => s.url).map((s) => s.url);
 const person = {
   '@type': 'Person',
   '@id': `${base}/#person`,
-  name: settings.identity.fullName,
+  name: settings.identity.name,
   url: `${base}/`,
-  jobTitle: settings.identity.signatures[0],
+  jobTitle: settings.identity.role,
   description: settings.identity.description,
-  knowsAbout: ['Développement web', 'API', 'Systèmes backend', 'Automatisation', 'Interfaces', 'Infrastructure logicielle'],
+  knowsAbout: ['C', 'C++', 'Python', 'JavaScript', 'HTML', 'CSS', 'Développement web', 'Bots WhatsApp', 'Bots Telegram'],
   ...(sameAs.length ? { sameAs } : {}),
   ...(settings.contact.email ? { email: `mailto:${settings.contact.email}` } : {}),
 };
@@ -43,7 +43,7 @@ const pages = [
 ];
 
 function jsonLd(key, url, title, description) {
-  const website = { '@type': 'WebSite', '@id': `${base}/#website`, url: `${base}/`, name: settings.identity.fullName, inLanguage: settings.site.lang, publisher: { '@id': `${base}/#person` } };
+  const website = { '@type': 'WebSite', '@id': `${base}/#website`, url: `${base}/`, name: settings.identity.name, inLanguage: settings.site.lang, publisher: { '@id': `${base}/#person` } };
   const page = (type, extra = {}) => ({ '@type': type, '@id': `${url}#webpage`, url, name: title, description, inLanguage: settings.site.lang, isPartOf: { '@id': `${base}/#website` }, ...extra });
   let graph;
   switch (key) {
@@ -84,9 +84,9 @@ function block(key) {
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(conf.description)}">`,
     key === 'error' ? '<meta name="robots" content="noindex, follow">' : `<link rel="canonical" href="${esc(url)}">`,
-    `<meta name="author" content="${esc(settings.identity.fullName)}">`,
+    `<meta name="author" content="${esc(settings.identity.name)}">`,
     `<meta property="og:type" content="${key === 'home' || key === 'about' ? 'profile' : 'website'}">`,
-    `<meta property="og:site_name" content="${esc(settings.identity.fullName)}">`,
+    `<meta property="og:site_name" content="${esc(settings.identity.name)}">`,
     `<meta property="og:locale" content="${esc(settings.site.locale)}">`,
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(conf.description)}">`,
@@ -94,9 +94,8 @@ function block(key) {
     `<meta property="og:image" content="${esc(image)}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    `<meta property="og:image:alt" content="${esc(`${settings.identity.fullName} — ${settings.identity.statement}`)}">`,
+    `<meta property="og:image:alt" content="${esc(`${settings.identity.name} — ${settings.identity.role}`)}">`,
     '<meta name="twitter:card" content="summary_large_image">',
-    seo.twitterHandle ? `<meta name="twitter:site" content="${esc(seo.twitterHandle)}">` : '',
     `<meta name="twitter:title" content="${esc(title)}">`,
     `<meta name="twitter:description" content="${esc(conf.description)}">`,
     `<meta name="twitter:image" content="${esc(image)}">`,
@@ -145,7 +144,7 @@ ${urls
 `;
 await writeFile(path.join(ROOT, 'sitemap.xml'), sitemap);
 
-const robots = `# WARREN LIONEL® — robots.txt
+const robots = `# robots.txt
 User-agent: *
 Allow: /
 Disallow: /tools/

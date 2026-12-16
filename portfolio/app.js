@@ -1,29 +1,17 @@
 /**
- * app.js — WARREN LIONEL® entry point
+ * app.js — entry point
  * ------------------------------------------------------------------
- * Initialises shared features, detects the current page from
- * <body data-page="…"> and imports only the module that page needs.
- *
- * Boot order
- *  1. theme + accessibility layer
- *  2. header, menu, footer (rendered from data)
- *  3. scroll (Lenis ⇄ GSAP ticker ⇄ ScrollTrigger)
- *  4. page module renders its dynamic content
- *  5. reveal system scans the document
- *  6. preloader (home, first visit) or arrival transition → page intro
+ * Renders the shared frame (header, menu, footer), then imports only the
+ * module the current page needs, detected from <body data-page="…">.
  */
 import { settings } from './settings.js';
 import { env } from './scripts/utilities.js';
 import { initAccessibility } from './scripts/accessibility.js';
-import { renderHeader, renderFooter, initReadProgress } from './scripts/navigation.js';
+import { renderHeader, renderFooter } from './scripts/navigation.js';
 import { initMenu } from './scripts/menu.js';
-import { initScroll } from './scripts/scroll.js';
-import { initTransitions, arrive } from './scripts/transitions.js';
-import { initInteractions } from './scripts/interactions.js';
-import { initAnimations, playIntro } from './scripts/animations.js';
+import { initReveals } from './scripts/animations.js';
 
 const root = document.documentElement;
-root.classList.add('js-booted');
 
 const pageModules = {
   home: () => import('./scripts/home.js'),
@@ -37,72 +25,39 @@ const pageModules = {
 };
 
 function applyTheme() {
-  const map = {
-    ink: '--ink',
-    coal: '--coal',
-    graphite: '--graphite',
-    slate: '--slate',
-    paper: '--paper',
-    paperDeep: '--paper-deep',
-    accent: '--accent',
-    accentInk: '--accent-ink',
-  };
-  Object.entries(settings.theme.colors).forEach(([key, value]) => {
-    if (map[key] && value) root.style.setProperty(map[key], value);
-  });
-}
-
-function syncMotionClasses() {
-  // Libraries missing or motion disabled → never keep content hidden
-  if (!window.gsap || !settings.motion.enabled) root.classList.remove('motion-ok', 'is-preloading', 'is-arriving');
-  if (env.reducedMotion) root.classList.add('motion-reduced');
+  const { accent } = settings.theme;
+  if (accent && /^#[0-9a-f]{3,8}$/i.test(accent) && !window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    root.style.setProperty('--accent', accent);
+  }
+  if (!settings.motion.enabled) {
+    root.classList.remove('motion-ok');
+    root.classList.add('motion-reduced');
+  }
 }
 
 async function boot() {
   const page = env.page;
   applyTheme();
-  syncMotionClasses();
   initAccessibility();
-
   renderHeader(page);
   initMenu(page);
   renderFooter();
-  initScroll();
-  initTransitions();
-  initReadProgress();
 
-  let pageModule = null;
   const load = pageModules[page];
   if (load) {
     try {
-      pageModule = await load();
-      await pageModule.init?.();
+      const mod = await load();
+      await mod.init?.();
     } catch (error) {
-      console.error('[WL] page module failed', error);
+      console.error('[portfolio] page module failed', error);
     }
   }
 
-  initInteractions();
-  initAnimations();
-
-  if (env.motion && env.finePointer && settings.motion.cursor.enabled) {
-    import('./scripts/cursor.js').then((m) => m.initCursor());
-  }
-
-  // Entrance: preloader on the home page (first visit), arrival cover elsewhere
-  if (page === 'home') {
-    const { runPreloader } = await import('./scripts/preloader.js');
-    await runPreloader();
-  }
-  await arrive();
-
-  if (pageModule?.intro) pageModule.intro();
-  else playIntro();
-
-  env.ScrollTrigger?.refresh();
+  initReveals();
+  root.classList.add('js-booted');
 }
 
 boot().catch((error) => {
-  console.error('[WL] boot failed', error);
-  root.classList.remove('motion-ok', 'is-preloading', 'is-arriving');
+  console.error('[portfolio] boot failed', error);
+  root.classList.remove('motion-ok');
 });

@@ -1,93 +1,59 @@
 /**
- * data/skills.js — domains of intervention and technical skills.
- * Every technology listed here is evidenced by at least one documented project
- * (`projects` slugs) or by this portfolio itself ('portfolio').
- * Usage counts shown on the site are computed from these references.
+ * data/skills.js — what I do, the languages I use and the technologies behind each project.
+ * Every technology listed here is used in at least one project of data/projects.js
+ * (`refs` are project slugs). Nothing is scored: no levels, no percentages.
  */
 
+/** Three areas, shown on the home page. */
 export const domains = [
   {
-    id: 'platforms',
-    index: '01',
-    title: 'Plateformes web',
-    text: 'Des produits complets, de l’interface à la base de données : comptes, catalogues, parcours, administration.',
-    tags: ['Produit', 'Full-stack', 'Administration'],
-    glyph: 'platform',
+    id: 'web',
+    title: 'Applications web',
+    text: 'Des plateformes complètes, de l’interface au serveur : comptes, catalogues, lecteurs, administration.',
+    refs: ['sillon', 'bizgab', 'llamabuzz'],
   },
   {
-    id: 'applications',
-    index: '02',
-    title: 'Applications',
-    text: 'Des applications web et mobiles qui tiennent face au réseau, à la mémoire et aux usages réels — y compris hors ligne.',
-    tags: ['Web', 'Mobile', 'Hors ligne'],
-    glyph: 'application',
+    id: 'bots',
+    title: 'Bots et automatisation',
+    text: 'Des bots WhatsApp écrits avec Baileys, des bots Telegram, et des outils pour gérer des groupes.',
+    refs: ['kewaa'],
   },
   {
-    id: 'api',
-    index: '03',
-    title: 'API & systèmes backend',
-    text: 'Des services au contrat net : routes lisibles, erreurs explicites, informations sensibles gardées côté serveur.',
-    tags: ['Node.js', 'API', 'Données'],
-    glyph: 'api',
-  },
-  {
-    id: 'automation',
-    index: '04',
-    title: 'Automatisations',
-    text: 'Des moteurs d’événements et de règles qui travaillent en continu : messagerie, plugins, agents configurables.',
-    tags: ['Événements', 'Règles', 'Plugins'],
-    glyph: 'automation',
-  },
-  {
-    id: 'interfaces',
-    index: '05',
-    title: 'Interfaces',
-    text: 'Des interfaces qui rendent les systèmes lisibles : états conçus, hiérarchie claire, mouvement au service du sens.',
-    tags: ['UI', 'Motion', 'Accessibilité'],
-    glyph: 'interface',
-  },
-  {
-    id: 'infrastructure',
-    index: '06',
-    title: 'Infrastructures logicielles',
-    text: 'Conteneurs, reverse proxy, processus supervisés : des fondations isolées, limitées et exploitables.',
-    tags: ['Docker', 'Nginx', 'PM2'],
-    glyph: 'infrastructure',
+    id: 'tools',
+    title: 'Outils et logiciels',
+    text: 'Des outils pour mon propre travail, comme un panneau de déploiement, et des programmes hors du web.',
+    refs: ['bothub'],
   },
 ];
 
-export const skills = [
+/** Programming languages, in two families. No levels. */
+export const languages = [
+  { group: 'Web et serveur', names: ['JavaScript', 'HTML', 'CSS'], use: 'Mes interfaces web, mes serveurs Node.js et mes bots.' },
+  { group: 'Programmes', names: ['C', 'C++', 'Python'], use: 'Mes programmes et outils en dehors du web.' },
+];
+
+/** Technologies grouped by use, each linked to the projects that use it. */
+export const stacks = [
   {
-    id: 'languages',
-    label: 'Langages & Web',
+    id: 'server',
+    label: 'Serveur',
     items: [
-      { name: 'JavaScript', refs: ['portfolio'] },
-      { name: 'HTML5', refs: ['portfolio'] },
-      { name: 'CSS3', refs: ['portfolio'] },
-      { name: 'SVG', refs: ['portfolio'] },
-    ],
-  },
-  {
-    id: 'backend',
-    label: 'Backend & API',
-    items: [
-      { name: 'Node.js', refs: ['bothub', 'sillon', 'sillon-api', 'llamabuzz', 'kewa'] },
-      { name: 'API REST', refs: ['sillon-api', 'llamabuzz', 'bothub'] },
+      { name: 'Node.js', refs: ['sillon', 'kewaa', 'bothub', 'llamabuzz'] },
       { name: 'Google OAuth', refs: ['llamabuzz'] },
+      { name: 'Supabase', refs: ['bothub'] },
     ],
   },
   {
-    id: 'data',
-    label: 'Données & stockage',
+    id: 'messaging',
+    label: 'Messagerie',
     items: [
-      { name: 'Supabase', refs: ['bothub', 'sillon', 'sillon-api'] },
-      { name: 'Cloudflare R2', refs: ['sillon', 'sillon-api'] },
-      { name: 'IndexedDB', refs: ['sillon'] },
+      { name: 'Baileys (WhatsApp)', refs: ['kewaa', 'bots'] },
+      { name: 'Bots Telegram', refs: ['bots'] },
     ],
   },
   {
-    id: 'infrastructure',
-    label: 'Infrastructure',
+    id: 'infra',
+    label: 'Déploiement',
     items: [
       { name: 'Docker', refs: ['bothub'] },
       { name: 'Nginx', refs: ['bothub'] },
@@ -95,31 +61,10 @@ export const skills = [
     ],
   },
   {
-    id: 'messaging',
-    label: 'Messagerie & automatisation',
-    items: [
-      { name: 'Baileys', refs: ['kewa'] },
-      { name: 'Plugins & règles', refs: ['kewa'] },
-    ],
-  },
-  {
     id: 'mobile',
-    label: 'Mobile & sécurité',
-    items: [
-      { name: 'Capacitor', refs: ['sillon'] },
-      { name: 'AES-256-GCM', refs: ['sillon'] },
-      { name: 'Android Keystore', refs: ['sillon'] },
-    ],
-  },
-  {
-    id: 'motion',
-    label: 'Interface & motion',
-    items: [
-      { name: 'GSAP', refs: ['portfolio'] },
-      { name: 'ScrollTrigger', refs: ['portfolio'] },
-      { name: 'Lenis', refs: ['portfolio'] },
-    ],
+    label: 'Mobile',
+    items: [{ name: 'Capacitor', refs: ['sillon'] }],
   },
 ];
 
-export default skills;
+export default stacks;

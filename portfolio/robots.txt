@@ -1,6 +1,6 @@
-# WARREN LIONEL® — robots.txt
+# robots.txt
 User-agent: *
 Allow: /
 Disallow: /tools/
 
-Sitemap: https://warren-lionel.vercel.app/sitemap.xml
+Sitemap: https://lionelmelo.space/sitemap.xml

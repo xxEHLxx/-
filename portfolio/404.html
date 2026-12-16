@@ -4,91 +4,74 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- seo:start -->
-    <title>Page introuvable — WARREN LIONEL®</title>
+    <title>Page introuvable — Lionel Melo</title>
     <meta name="description" content="Cette page n’existe pas ou a été déplacée.">
     <meta name="robots" content="noindex, follow">
-    <meta name="author" content="WARREN LIONEL®">
+    <meta name="author" content="Lionel Melo">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="WARREN LIONEL®">
+    <meta property="og:site_name" content="Lionel Melo">
     <meta property="og:locale" content="fr_FR">
-    <meta property="og:title" content="Page introuvable — WARREN LIONEL®">
+    <meta property="og:title" content="Page introuvable — Lionel Melo">
     <meta property="og:description" content="Cette page n’existe pas ou a été déplacée.">
-    <meta property="og:url" content="https://warren-lionel.vercel.app/404.html">
-    <meta property="og:image" content="https://warren-lionel.vercel.app/assets/images/interface/og-default.png">
+    <meta property="og:url" content="https://lionelmelo.space/404.html">
+    <meta property="og:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="WARREN LIONEL® — I build digital experiences, systems and products">
+    <meta property="og:image:alt" content="Lionel Melo — Développeur et créateur de projets numériques">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Page introuvable — WARREN LIONEL®">
+    <meta name="twitter:title" content="Page introuvable — Lionel Melo">
     <meta name="twitter:description" content="Cette page n’existe pas ou a été déplacée.">
-    <meta name="twitter:image" content="https://warren-lionel.vercel.app/assets/images/interface/og-default.png">
+    <meta name="twitter:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
     <!-- seo:end -->
-    <meta name="theme-color" content="#0b0b0c">
-    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/fonts/jetbrains-mono-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app.css">
     <script>
       (function (d, w) {
         var h = d.documentElement;
         h.classList.remove('no-js');
         h.classList.add('js');
+        var reduced = false;
         try {
-          var reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('wl-motion') === 'reduced';
-          if (reduced) { h.classList.add('motion-reduced'); return; }
-          h.classList.add('motion-ok');
-          var s = w.sessionStorage;
-          if (s.getItem('wl-transit') === '1') h.classList.add('is-arriving');
-          else if (h.hasAttribute('data-preloader') && !s.getItem('wl-preloaded')) h.classList.add('is-preloading');
+          reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('lm-motion') === 'reduced';
         } catch (e) {}
+        h.classList.add(reduced ? 'motion-reduced' : 'motion-ok');
+        // Safety net: never keep content hidden if the scripts fail to start
+        w.setTimeout(function () {
+          if (!h.classList.contains('js-booted')) h.classList.remove('motion-ok');
+        }, 4000);
       })(document, window);
     </script>
-    <script src="/vendor/gsap.min.js" defer></script>
-    <script src="/vendor/ScrollTrigger.min.js" defer></script>
-    <script src="/vendor/lenis.min.js" defer></script>
     <script type="module" src="/app.js"></script>
   </head>
-    <body data-page="error">
+  <body data-page="error">
     <a class="skip-link" href="#main">Aller au contenu</a>
     <header class="site-header" data-component="header"></header>
     <noscript>
       <nav class="noscript-nav" aria-label="Navigation principale">
-        <a href="/">Index</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">Approche</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
+        <a href="/">Accueil</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">À propos</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
       </nav>
     </noscript>
 
-    <main id="main" class="error-page">
-      <section class="error shell" data-intro aria-labelledby="page-title">
-        <div class="page-head__meta t-meta" data-reveal="fade">
-          <span>Erreur 404</span>
-          <span class="error__path"><span class="t-muted">Chemin</span> <code data-error-path>—</code></span>
-          <span>Signal perdu</span>
-        </div>
-        <p class="error__code" aria-hidden="true">
-          <span class="error__digit">4</span><span class="error__digit error__digit--zero">0</span><span class="error__digit">4</span>
-        </p>
-        <div class="error__body">
-          <h1 id="page-title" class="t-h1">
-            <span data-reveal="words">Cette page</span>
-            <em class="t-serif" data-reveal="words">n’existe pas.</em>
-          </h1>
-          <div class="error__side">
-            <p class="t-lead" data-reveal="words">L’adresse a peut-être changé, ou n’a jamais été publiée. Les contenus du site sont tous accessibles depuis l’index.</p>
-            <p class="error-suggest" data-error-suggest hidden></p>
-            <div class="cluster" data-reveal="fade">
-              <a class="btn btn--primary" href="/"><span class="roll"><span class="roll__a">Retour à l’index</span><span class="roll__b" aria-hidden="true">Retour à l’index</span></span></a>
-              <a class="btn" href="/pages/projects.html"><span class="roll"><span class="roll__a">Réalisations</span><span class="roll__b" aria-hidden="true">Réalisations</span></span></a>
-            </div>
-          </div>
+    <main id="main">
+      <section class="shell error" aria-labelledby="error-title">
+        <p class="t-label">Erreur 404</p>
+        <h1 id="error-title">Cette page n’existe pas.</h1>
+        <p class="t-lead">L’adresse <code data-error-path></code> ne mène nulle part. Elle a peut-être été déplacée, ou une lettre s’est glissée dans le lien.</p>
+        <p class="error__suggest" data-error-suggest hidden></p>
+        <div class="btn-row error__actions">
+          <a class="btn btn--primary" href="/">Retour à l’accueil</a>
+          <a class="btn btn--secondary" href="/pages/projects.html">Voir les réalisations</a>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer" data-component="footer"></footer>
-    <div class="grain" aria-hidden="true"></div>
+    <footer data-component="footer"></footer>
   </body>
 </html>

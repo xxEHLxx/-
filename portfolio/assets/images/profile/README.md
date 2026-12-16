@@ -1,5 +1,6 @@
 # Portrait
 
-Aucun portrait n’est publié pour l’instant : le site n’en affiche pas et n’en invente pas.
-Pour en ajouter un, déposer ici une photo réelle (ex. `portrait.webp`, 1600 px de large, ≤ 300 Ko)
-puis la référencer dans la section « Présentation » de `index.html`.
+Aucun portrait n’est publié pour l’instant. Pour en ajouter un sur la page « À propos » :
+
+1. déposez ici une vraie photo (par exemple `lionel.webp`, environ 800 × 1000 px, moins de 200 Ko) ;
+2. dans `settings.js`, renseignez `identity.photo.src: '/assets/images/profile/lionel.webp'`.

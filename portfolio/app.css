@@ -1,7 +1,6 @@
 /* ==========================================================================
-   app.css — WARREN LIONEL® stylesheet entry point
-   Order matters: tokens → reset → type → layout → components → motion →
-   pages → responsive (last, so breakpoints override page rules).
+   app.css — stylesheet entry point
+   Order: tokens → reset → type → layout → components → motion → pages.
    ========================================================================== */
 
 @import url('./styles/tokens.css');
@@ -19,5 +18,3 @@
 @import url('./styles/pages/contact.css');
 @import url('./styles/pages/lab.css');
 @import url('./styles/pages/error.css');
-
-@import url('./styles/responsive.css');

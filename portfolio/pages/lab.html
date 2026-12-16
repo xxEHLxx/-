@@ -4,213 +4,149 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <!-- seo:start -->
-    <title>Lab — WARREN LIONEL®</title>
-    <meta name="description" content="Expérimentations graphiques et techniques de WARREN LIONEL® : typographie variable, SVG génératif, interactions et prototypes JavaScript.">
-    <link rel="canonical" href="https://warren-lionel.vercel.app/pages/lab.html">
-    <meta name="author" content="WARREN LIONEL®">
+    <title>Lab — Lionel Melo</title>
+    <meta name="description" content="Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.">
+    <link rel="canonical" href="https://lionelmelo.space/pages/lab.html">
+    <meta name="author" content="Lionel Melo">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="WARREN LIONEL®">
+    <meta property="og:site_name" content="Lionel Melo">
     <meta property="og:locale" content="fr_FR">
-    <meta property="og:title" content="Lab — WARREN LIONEL®">
-    <meta property="og:description" content="Expérimentations graphiques et techniques de WARREN LIONEL® : typographie variable, SVG génératif, interactions et prototypes JavaScript.">
-    <meta property="og:url" content="https://warren-lionel.vercel.app/pages/lab.html">
-    <meta property="og:image" content="https://warren-lionel.vercel.app/assets/images/interface/og-default.png">
+    <meta property="og:title" content="Lab — Lionel Melo">
+    <meta property="og:description" content="Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.">
+    <meta property="og:url" content="https://lionelmelo.space/pages/lab.html">
+    <meta property="og:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="WARREN LIONEL® — I build digital experiences, systems and products">
+    <meta property="og:image:alt" content="Lionel Melo — Développeur et créateur de projets numériques">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Lab — WARREN LIONEL®">
-    <meta name="twitter:description" content="Expérimentations graphiques et techniques de WARREN LIONEL® : typographie variable, SVG génératif, interactions et prototypes JavaScript.">
-    <meta name="twitter:image" content="https://warren-lionel.vercel.app/assets/images/interface/og-default.png">
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://warren-lionel.vercel.app/#website","url":"https://warren-lionel.vercel.app/","name":"WARREN LIONEL®","inLanguage":"fr","publisher":{"@id":"https://warren-lionel.vercel.app/#person"}},{"@type":"WebPage","@id":"https://warren-lionel.vercel.app/pages/lab.html#webpage","url":"https://warren-lionel.vercel.app/pages/lab.html","name":"Lab — WARREN LIONEL®","description":"Expérimentations graphiques et techniques de WARREN LIONEL® : typographie variable, SVG génératif, interactions et prototypes JavaScript.","inLanguage":"fr","isPartOf":{"@id":"https://warren-lionel.vercel.app/#website"}}]}</script>
+    <meta name="twitter:title" content="Lab — Lionel Melo">
+    <meta name="twitter:description" content="Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.">
+    <meta name="twitter:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lionelmelo.space/#website","url":"https://lionelmelo.space/","name":"Lionel Melo","inLanguage":"fr","publisher":{"@id":"https://lionelmelo.space/#person"}},{"@type":"WebPage","@id":"https://lionelmelo.space/pages/lab.html#webpage","url":"https://lionelmelo.space/pages/lab.html","name":"Lab — Lionel Melo","description":"Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.","inLanguage":"fr","isPartOf":{"@id":"https://lionelmelo.space/#website"}}]}</script>
     <!-- seo:end -->
-    <meta name="theme-color" content="#0b0b0c">
-    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/fonts/jetbrains-mono-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app.css">
     <script>
       (function (d, w) {
         var h = d.documentElement;
         h.classList.remove('no-js');
         h.classList.add('js');
+        var reduced = false;
         try {
-          var reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('wl-motion') === 'reduced';
-          if (reduced) { h.classList.add('motion-reduced'); return; }
-          h.classList.add('motion-ok');
-          var s = w.sessionStorage;
-          if (s.getItem('wl-transit') === '1') h.classList.add('is-arriving');
-          else if (h.hasAttribute('data-preloader') && !s.getItem('wl-preloaded')) h.classList.add('is-preloading');
+          reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('lm-motion') === 'reduced';
         } catch (e) {}
+        h.classList.add(reduced ? 'motion-reduced' : 'motion-ok');
+        // Safety net: never keep content hidden if the scripts fail to start
+        w.setTimeout(function () {
+          if (!h.classList.contains('js-booted')) h.classList.remove('motion-ok');
+        }, 4000);
       })(document, window);
     </script>
-    <script src="/vendor/gsap.min.js" defer></script>
-    <script src="/vendor/ScrollTrigger.min.js" defer></script>
-    <script src="/vendor/lenis.min.js" defer></script>
     <script type="module" src="/app.js"></script>
   </head>
-    <body data-page="lab">
+  <body data-page="lab">
     <a class="skip-link" href="#main">Aller au contenu</a>
     <header class="site-header" data-component="header"></header>
     <noscript>
       <nav class="noscript-nav" aria-label="Navigation principale">
-        <a href="/">Index</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">Approche</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
+        <a href="/">Accueil</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">À propos</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
       </nav>
-      <p class="shell noscript-note">Les expériences de cette page sont interactives et nécessitent JavaScript.</p>
     </noscript>
 
     <main id="main">
-      <section class="page-head lab-head shell" data-intro aria-labelledby="page-title">
-        <div class="page-head__meta t-meta" data-reveal="fade">
-          <span>04 — Lab</span>
-          <span>Banc d’essai</span>
-          <span>04 expériences</span>
+      <header class="page-head shell">
+        <p class="t-label">Lab</p>
+        <h1>Petites expériences</h1>
+        <p class="t-lead">Des essais d’interface faits en marge de mes projets. Ils se manipulent à la souris, au doigt ou au clavier, et s’arrêtent quand on ne s’en sert pas.</p>
+      </header>
+
+      <section class="section section--line shell bench" aria-labelledby="exp1-title">
+        <div class="bench__head">
+          <p class="t-label">Expérience 1</p>
+          <h2 id="exp1-title">Typographie variable</h2>
+          <p>La police de ce site, Instrument Sans, est variable&nbsp;: sa graisse et sa largeur se règlent en continu. Modifiez le texte et les deux axes.</p>
         </div>
-        <h1 id="page-title" class="lab-head__title t-mega">
-          <span data-reveal="chars">Lab</span><span class="lab-head__mark" aria-hidden="true">/</span><em class="t-serif lab-head__serif" data-reveal="words">matière à essais</em>
-        </h1>
-        <p class="lab-head__lead t-lead" data-reveal="words">Des expériences réelles, manipulables ici même. Chacune isole un outil utilisé pour construire ce site — typographie variable, compositions génératives, champs réactifs, mouvement du texte.</p>
-        <ol class="lab-index t-meta" role="list" data-reveal="stagger">
-          <li><a href="#e-type"><span class="t-index">E-01</span> Typographie variable</a></li>
-          <li><a href="#e-covers"><span class="t-index">E-02</span> Compositions génératives</a></li>
-          <li><a href="#e-field"><span class="t-index">E-03</span> Champ de signal</a></li>
-          <li><a href="#e-scramble"><span class="t-index">E-04</span> Décodage de texte</a></li>
-        </ol>
+        <div class="bench__body type-lab">
+          <div class="type-lab__stage">
+            <p class="type-lab__specimen" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texte d’exemple, modifiable" data-type-specimen>Bonjour, Lionel</p>
+          </div>
+          <div class="type-lab__controls">
+            <div class="range">
+              <div class="range__top"><label for="axis-wght">Graisse</label><output for="axis-wght" data-out="wght">600</output></div>
+              <input id="axis-wght" type="range" min="400" max="700" step="1" value="600" data-axis="wght">
+            </div>
+            <div class="range">
+              <div class="range__top"><label for="axis-wdth">Largeur</label><output for="axis-wdth" data-out="wdth">100</output></div>
+              <input id="axis-wdth" type="range" min="75" max="100" step="1" value="100" data-axis="wdth">
+            </div>
+            <p class="type-lab__css"><code data-type-css>font-weight: 600; font-stretch: 100%;</code></p>
+            <button class="btn btn--secondary btn--small" type="button" data-type-copy>Copier le CSS</button>
+          </div>
+        </div>
       </section>
 
-      <!-- E-01 -->
-      <section class="bench" id="e-type" aria-labelledby="e-type-title">
-        <div class="shell">
-          <header class="bench__head">
-            <span class="t-index">E-01</span>
-            <h2 id="e-type-title" class="bench__title">Typographie variable</h2>
-            <p class="bench__text">Deux axes d’une même fonte — chasse et graisse — pilotés en direct. Le préchargeur et les titres du site utilisent ces axes.</p>
-            <dl class="bench__meta t-meta"><dt>Fonte</dt><dd>Archivo · wdth 62–125 · wght 100–900</dd></dl>
-          </header>
-          <div class="bench__stage type-lab">
-            <p class="type-lab__specimen" data-type-specimen contenteditable="true" spellcheck="false" role="textbox" aria-label="Texte du spécimen (modifiable)">SYSTÈMES</p>
-            <div class="type-lab__controls">
-              <label class="range">
-                <span class="t-meta">Chasse <output data-out="wdth">100</output></span>
-                <input type="range" min="62" max="125" step="1" value="100" data-axis="wdth">
-              </label>
-              <label class="range">
-                <span class="t-meta">Graisse <output data-out="wght">700</output></span>
-                <input type="range" min="100" max="900" step="1" value="700" data-axis="wght">
-              </label>
-              <div class="type-lab__actions">
-                <code class="type-lab__css t-meta" data-type-css></code>
-                <button class="btn btn--small" type="button" data-type-copy><span class="roll"><span class="roll__a">Copier le CSS</span><span class="roll__b" aria-hidden="true">Copier le CSS</span></span></button>
-                <button class="btn btn--small" type="button" data-type-sweep aria-pressed="false"><span class="roll"><span class="roll__a">Balayage</span><span class="roll__b" aria-hidden="true">Balayage</span></span></button>
+      <section class="section section--line shell bench" aria-labelledby="exp2-title">
+        <div class="bench__head">
+          <p class="t-label">Expérience 2</p>
+          <h2 id="exp2-title">Illustrations générées</h2>
+          <p>Les images des projets ne sont pas des captures&nbsp;: elles sont dessinées par un petit programme, à partir d’un motif propre à chaque projet. Changez le motif, la couleur ou la variante.</p>
+        </div>
+        <div class="bench__body cover-lab">
+          <figure class="cover-lab__figure">
+            <div class="cover-lab__canvas" data-cover-canvas></div>
+            <figcaption class="t-small t-muted" data-cover-caption></figcaption>
+          </figure>
+          <div class="cover-lab__controls">
+            <fieldset>
+              <legend class="t-label">Projet</legend>
+              <div class="chips" data-cover-motifs></div>
+            </fieldset>
+            <fieldset>
+              <legend class="t-label">Couleur</legend>
+              <div class="chips" data-cover-surfaces></div>
+            </fieldset>
+            <div class="cover-lab__seed">
+              <span class="t-label">Variante <span class="t-mono" data-cover-seed>0</span></span>
+              <div class="btn-row">
+                <button class="btn btn--secondary btn--small" type="button" data-cover-step="-1" aria-label="Variante précédente">Précédente</button>
+                <button class="btn btn--secondary btn--small" type="button" data-cover-step="1" aria-label="Variante suivante">Suivante</button>
               </div>
             </div>
+            <button class="btn btn--primary btn--small" type="button" data-cover-download>Télécharger le SVG</button>
           </div>
         </div>
       </section>
 
-      <!-- E-02 -->
-      <section class="bench" id="e-covers" data-surface="paper" aria-labelledby="e-covers-title">
-        <div class="shell">
-          <header class="bench__head">
-            <span class="t-index">E-02</span>
-            <h2 id="e-covers-title" class="bench__title">Compositions génératives</h2>
-            <p class="bench__text">Le moteur qui dessine les visuels des études de cas : un motif par projet, déduit de son architecture, et une graine qui fait varier la composition. Rien n’est une capture d’écran.</p>
-            <dl class="bench__meta t-meta"><dt>Sortie</dt><dd>SVG vectoriel · déterministe</dd></dl>
-          </header>
-          <div class="bench__stage covers-lab">
-            <figure class="covers-lab__figure">
-              <div class="covers-lab__canvas" data-cover-canvas></div>
-              <figcaption class="t-meta" data-cover-caption></figcaption>
-            </figure>
-            <div class="covers-lab__controls">
-              <fieldset class="covers-lab__group">
-                <legend class="t-meta">Motif</legend>
-                <div class="covers-lab__options" data-cover-motifs></div>
-              </fieldset>
-              <fieldset class="covers-lab__group">
-                <legend class="t-meta">Surface</legend>
-                <div class="covers-lab__options" data-cover-surfaces></div>
-              </fieldset>
-              <div class="covers-lab__seed">
-                <span class="t-meta">Graine</span>
-                <button class="btn btn--small" type="button" data-cover-step="-1" aria-label="Graine précédente">−</button>
-                <output class="covers-lab__seed-value t-mono" data-cover-seed aria-live="polite">0</output>
-                <button class="btn btn--small" type="button" data-cover-step="1" aria-label="Graine suivante">+</button>
-              </div>
-              <button class="btn btn--primary" type="button" data-cover-download><span class="roll"><span class="roll__a">Télécharger le SVG</span><span class="roll__b" aria-hidden="true">Télécharger le SVG</span></span></button>
+      <section class="section section--line shell bench" aria-labelledby="exp3-title">
+        <div class="bench__head">
+          <p class="t-label">Expérience 3</p>
+          <h2 id="exp3-title">Champ de points</h2>
+          <p>Une grille de points qui s’écarte au passage du pointeur. Cliquez pour envoyer une onde. Au clavier&nbsp;: les flèches déplacent la source, Entrée envoie une onde. L’animation s’arrête d’elle-même quand le champ est au repos.</p>
+        </div>
+        <div class="bench__body field-lab">
+          <canvas class="field-lab__canvas" tabindex="0" role="img" aria-label="Champ de points interactif. Les flèches déplacent la source, Entrée envoie une onde." data-field></canvas>
+          <div class="field-lab__controls">
+            <div class="range">
+              <div class="range__top"><label for="field-radius">Rayon</label><output for="field-radius" data-field-out="radius">140</output></div>
+              <input id="field-radius" type="range" min="60" max="260" step="1" value="140" data-field-param="radius">
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- E-03 -->
-      <section class="bench" id="e-field" aria-labelledby="e-field-title">
-        <div class="shell">
-          <header class="bench__head">
-            <span class="t-index">E-03</span>
-            <h2 id="e-field-title" class="bench__title">Champ de signal</h2>
-            <p class="bench__text">Une grille de points déplacée par une source : le pointeur, ou le clavier. Les points proches s’allument, la grille revient au repos par amortissement.</p>
-            <dl class="bench__meta t-meta"><dt>Rendu</dt><dd>Canvas 2D · requestAnimationFrame</dd></dl>
-          </header>
-          <div class="bench__stage field-lab">
-            <div class="field-lab__frame">
-              <canvas class="field-lab__canvas" data-field tabindex="0" role="img" aria-label="Champ de signal interactif. Utilisez les flèches pour déplacer la source, Entrée pour émettre une impulsion."></canvas>
-              <p class="field-lab__hint t-meta" aria-hidden="true">Pointeur · flèches · Entrée</p>
+            <div class="range">
+              <div class="range__top"><label for="field-force">Force</label><output for="field-force" data-field-out="force">1.0</output></div>
+              <input id="field-force" type="range" min="0.2" max="2" step="0.1" value="1" data-field-param="force">
             </div>
-            <div class="field-lab__controls">
-              <label class="range">
-                <span class="t-meta">Rayon <output data-field-out="radius">160</output></span>
-                <input type="range" min="60" max="320" step="10" value="160" data-field-param="radius">
-              </label>
-              <label class="range">
-                <span class="t-meta">Force <output data-field-out="force">1.0</output></span>
-                <input type="range" min="0.2" max="2" step="0.1" value="1" data-field-param="force">
-              </label>
-              <button class="btn btn--small" type="button" data-field-pulse><span class="roll"><span class="roll__a">Impulsion</span><span class="roll__b" aria-hidden="true">Impulsion</span></span></button>
-              <button class="btn btn--small" type="button" data-field-pause aria-pressed="false"><span class="roll"><span class="roll__a">Pause</span><span class="roll__b" aria-hidden="true">Pause</span></span></button>
-            </div>
+            <button class="btn btn--secondary btn--small" type="button" data-field-pulse>Envoyer une onde</button>
           </div>
-        </div>
-      </section>
-
-      <!-- E-04 -->
-      <section class="bench" id="e-scramble" data-surface="graphite" aria-labelledby="e-scramble-title">
-        <div class="shell">
-          <header class="bench__head">
-            <span class="t-index">E-04</span>
-            <h2 id="e-scramble-title" class="bench__title">Décodage de texte</h2>
-            <p class="bench__text">Un texte qui se résout caractère par caractère, de gauche à droite, à partir d’un alphabet de glyphes. Le texte final reste lisible par les technologies d’assistance dès le départ.</p>
-            <dl class="bench__meta t-meta"><dt>Durée</dt><dd>Proportionnelle à la longueur</dd></dl>
-          </header>
-          <div class="bench__stage scramble-lab">
-            <p class="scramble-lab__output" data-scramble-output aria-live="off">
-              <span class="sr-only" data-scramble-sr>Concevoir, c’est décider.</span>
-              <span aria-hidden="true" data-scramble-visual>Concevoir, c’est décider.</span>
-            </p>
-            <form class="scramble-lab__form" data-scramble-form>
-              <label class="field">
-                <span class="t-meta">Texte à décoder</span>
-                <input type="text" maxlength="60" value="Concevoir, c’est décider." data-scramble-input>
-              </label>
-              <button class="btn btn--primary" type="submit"><span class="roll"><span class="roll__a">Décoder</span><span class="roll__b" aria-hidden="true">Décoder</span></span></button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      <section class="section lab-outro" aria-label="Suite">
-        <div class="shell lab-outro__grid">
-          <p class="t-h2" data-reveal="words">Les outils deviennent <em>des systèmes.</em></p>
-          <a class="btn btn--large" href="/pages/projects.html"><span class="roll"><span class="roll__a">Voir les études de cas</span><span class="roll__b" aria-hidden="true">Voir les études de cas</span></span></a>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer" data-component="footer"></footer>
-    <div class="grain" aria-hidden="true"></div>
+    <footer data-component="footer"></footer>
   </body>
 </html>

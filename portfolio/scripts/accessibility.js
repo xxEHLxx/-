@@ -1,15 +1,13 @@
 /**
- * accessibility.js — live announcements, toasts, motion preference, focus helpers
+ * accessibility.js — live announcements, toasts, motion preference, focus helpers.
  */
-import { el, $, $$ } from './utilities.js';
+import { el, $, $$, icons } from './utilities.js';
 
-const MOTION_KEY = 'wl-motion';
+const MOTION_KEY = 'lm-motion';
 let announcer;
 let toastRegion;
 
 export function initAccessibility() {
-  const root = document.documentElement;
-
   // Polite live region for dynamic updates (filters, copy, loading states)
   announcer = el('div', { class: 'sr-only', 'aria-live': 'polite', 'aria-atomic': 'true', id: 'announcer' });
   document.body.appendChild(announcer);
@@ -18,30 +16,24 @@ export function initAccessibility() {
   toastRegion = el('div', { class: 'toast-region', role: 'status', 'aria-live': 'polite' });
   document.body.appendChild(toastRegion);
 
-  // Keyboard modality — lets styles differentiate pointer and keyboard users
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') root.classList.add('is-keyboard');
-  });
-  window.addEventListener('pointerdown', () => root.classList.remove('is-keyboard'), { passive: true });
-
-  // Skip link: focus <main> without breaking smooth scroll
+  // Skip link: move focus to <main>
   const skip = $('.skip-link');
   const main = $('#main');
   if (skip && main) {
     skip.addEventListener('click', (e) => {
       e.preventDefault();
       main.setAttribute('tabindex', '-1');
-      main.focus({ preventScroll: false });
-      window.__lenis?.scrollTo(main, { immediate: true });
+      main.focus();
+      main.scrollIntoView();
     });
   }
 
-  // Message carried over a reload (e.g. after toggling motion)
+  // Message carried over a reload (after toggling motion)
   try {
-    const pending = sessionStorage.getItem('wl-toast');
+    const pending = sessionStorage.getItem('lm-toast');
     if (pending) {
-      sessionStorage.removeItem('wl-toast');
-      setTimeout(() => toast(pending), 600);
+      sessionStorage.removeItem('lm-toast');
+      setTimeout(() => toast(pending), 300);
     }
   } catch {
     /* storage unavailable */
@@ -52,7 +44,6 @@ export function initAccessibility() {
 export function announce(message) {
   if (!announcer) return;
   announcer.textContent = '';
-  // Next tick so identical messages are re-announced
   setTimeout(() => {
     announcer.textContent = message;
   }, 60);
@@ -61,19 +52,17 @@ export function announce(message) {
 /** Visible notification, announced politely. */
 export function toast(message, { tone = 'info', duration = 3200 } = {}) {
   if (!toastRegion) return;
-  const mark = tone === 'error' ? '!' : '✓';
-  const node = el('div', { class: 'toast', 'data-tone': tone }, `<span class="toast__mark" aria-hidden="true">${mark}</span><span></span>`);
+  const node = el('div', { class: 'toast', 'data-tone': tone }, `${tone === 'error' ? icons.alert : icons.check}<span></span>`);
   node.lastElementChild.textContent = message;
   toastRegion.appendChild(node);
   setTimeout(() => {
     node.classList.add('is-leaving');
-    node.addEventListener('animationend', () => node.remove(), { once: true });
-    setTimeout(() => node.remove(), 600);
+    setTimeout(() => node.remove(), 400);
   }, duration);
 }
 
 /* ------------------------------------------------------------------------
- * Motion preference (in addition to prefers-reduced-motion)
+ * Motion preference (on top of prefers-reduced-motion)
  * ---------------------------------------------------------------------- */
 
 export function getMotionPreference() {
@@ -84,15 +73,13 @@ export function getMotionPreference() {
   }
 }
 
-export function systemPrefersReduced() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
+export const systemPrefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function toggleMotion() {
+function toggleMotion() {
   const next = getMotionPreference() === 'reduced' ? 'full' : 'reduced';
   try {
     localStorage.setItem(MOTION_KEY, next);
-    sessionStorage.setItem('wl-toast', next === 'reduced' ? 'Animations réduites.' : 'Animations activées.');
+    sessionStorage.setItem('lm-toast', next === 'reduced' ? 'Animations désactivées.' : 'Animations activées.');
   } catch {
     /* ignore */
   }
@@ -102,8 +89,7 @@ export function toggleMotion() {
 export function bindMotionToggles(scope = document) {
   $$('[data-motion-toggle]', scope).forEach((button) => {
     const reduced = getMotionPreference() === 'reduced' || systemPrefersReduced();
-    const label = button.querySelector('[data-motion-label]') || button;
-    label.textContent = reduced ? 'Animations : réduites' : 'Animations : actives';
+    button.textContent = reduced ? 'Animations : désactivées' : 'Animations : activées';
     button.setAttribute('aria-pressed', String(reduced));
     if (systemPrefersReduced()) {
       button.disabled = true;
@@ -119,7 +105,7 @@ export function bindMotionToggles(scope = document) {
  * ---------------------------------------------------------------------- */
 
 const FOCUSABLE =
-  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function focusables(container) {
   return $$(FOCUSABLE, container).filter((node) => node.offsetParent !== null || node === document.activeElement);
@@ -146,11 +132,11 @@ export function trapFocus(containers) {
   return () => document.removeEventListener('keydown', onKey);
 }
 
-/** Toggle `inert` on everything outside `except` (menu open). */
+/** Toggle `inert` on the page content behind the menu (header stays reachable). */
 export function setOutsideInert(except, value) {
   $$('body > *').forEach((node) => {
     if (node === except || node.contains(except) || node.classList.contains('site-header')) return;
-    if (node.matches('script, .toast-region, #announcer, .cursor, .page-transition')) return;
+    if (node.matches('script, .toast-region, #announcer, .skip-link')) return;
     if (value) node.setAttribute('inert', '');
     else node.removeAttribute('inert');
   });

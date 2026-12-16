@@ -1,136 +1,110 @@
-# WARREN LIONEL® — Portfolio
+# Lionel Melo — Portfolio
 
-Site multipage en HTML5, CSS3 et JavaScript natif (modules ES), animé avec GSAP, ScrollTrigger et Lenis.
-Aucun framework, aucune étape de build : chaque page est un vrai document HTML avec sa propre URL.
+Site statique en HTML, CSS et JavaScript natifs (modules ES). Aucun framework, aucune
+dépendance à installer, aucune étape de compilation : les fichiers de ce dossier sont
+exactement ce qui est mis en ligne.
 
 ```
-portfolio/
-├── index.html · 404.html · app.js · app.css · settings.js
-├── pages/        about · projects · project (?slug=) · experience · contact · lab
-├── scripts/      un module par responsabilité (app.js charge seulement ceux de la page)
-├── styles/       tokens · reset · typography · layout · components · animations · responsive · pages/
-├── data/         projects.js · skills.js · experience.js · navigation.js
-├── assets/       fonts · icons · images (projects, interface, …) · textures · videos
-├── vendor/       gsap · ScrollTrigger · lenis (servis localement)
-├── tools/        serve.mjs · sync.mjs · build-assets.mjs (non déployés)
-└── vercel.json · robots.txt · sitemap.xml · site.webmanifest · package.json
+index.html            Accueil
+pages/                Réalisations, page projet, À propos, Parcours, Lab, Contact
+404.html              Page introuvable
+settings.js           ← le fichier à modifier : identité, contact, réseaux, SEO
+data/                 Projets, technologies, navigation, ce que chaque projet m’a appris
+scripts/              Un module par page + modules partagés
+styles/               Couleurs et typographie (tokens.css), composants, pages
+assets/               Polices, icônes, image de partage
+tools/                Outils locaux (serveur, SEO, images) — non déployés
+vercel.json           Redirections et en-têtes de sécurité
 ```
 
 ## 1. Lancer en local
 
-Prérequis : Node.js 18 ou plus. Aucune dépendance à installer.
+Node.js 18 ou plus récent :
 
 ```bash
-cd portfolio
-npm run dev          # http://localhost:4173
+npm run dev        # http://localhost:4173
 ```
 
-Le serveur local reproduit le comportement de Vercel : page 404, redirections courtes de `vercel.json`
-(`/about`, `/work/sillon`…). N’ouvrez pas les fichiers en `file://` : les modules ES et les chemins absolus
-exigent un serveur HTTP.
+Le serveur local reproduit le comportement de Vercel (page 404, redirections de `vercel.json`).
 
-## 2. Déployer sur Vercel
+## 2. Mettre en ligne sur Vercel
 
-1. Pousser le dépôt sur GitHub, puis dans Vercel : **Add New → Project → Import**.
-2. Réglages du projet :
-   - **Root Directory** : `portfolio`
-   - **Framework Preset** : `Other`
-   - **Build Command** : vide (activer « Override » et laisser le champ vide)
-   - **Output Directory** : `.`
-   - **Install Command** : vide
-3. **Deploy**. Pour la ligne de commande : `cd portfolio && npx vercel --prod`.
+1. Importer le dépôt sur Vercel.
+2. **Root Directory** : `portfolio` (le dossier qui contient ce README).
+3. **Framework Preset** : *Other*. Laisser vides la commande de build et l’Output Directory.
+4. Déployer.
 
-`vercel.json` ne contient **aucune réécriture SPA** : seulement des redirections courtes, des en-têtes de
-sécurité et le cache des polices, des bibliothèques et des images. `.vercelignore` exclut `tools/`.
+### Domaine lionelmelo.space
 
-### Domaine personnalisé
+Dans le projet Vercel : *Settings › Domains › Add* → `lionelmelo.space` (et `www.lionelmelo.space`
+en redirection vers le domaine principal, si vous le souhaitez). Vercel indique les
+enregistrements DNS à créer chez le registraire du domaine. L’adresse est déjà renseignée
+dans `settings.js` (`site.url`) : les balises SEO, `sitemap.xml` et `robots.txt` l’utilisent.
 
-1. Vercel → Project → **Settings → Domains** : ajouter le domaine.
-2. Mettre ce domaine dans `settings.js` → `site.url`.
-3. Lancer `npm run sync` (balises SEO, JSON-LD, `sitemap.xml`, `robots.txt`), puis `npm run assets`
-   (les cartes de partage affichent le domaine). Committer, puis pousser.
+## 3. Ce que vous pouvez régler dans `settings.js`
 
-## 3. Informations publiques à renseigner — `settings.js`
-
-Tant qu’un champ est vide, l’élément correspondant **n’est pas affiché** : le site ne montre ni lien mort
-ni formulaire factice.
-
-| Champ | Effet |
+| Réglage | Rôle |
 | --- | --- |
-| `contact.email` | Affiche l’adresse sur la page Contact et dans le pied de page, avec le bouton « Copier ». |
-| `contact.availability` | Ligne de disponibilité (ex. « Disponible pour de nouveaux projets »). |
-| `contact.form.endpoint` | URL `https://` d’un service qui reçoit des POST depuis un site statique (Formspree, Web3Forms, Getform…). Le formulaire n’apparaît qu’avec cette URL. `hiddenFields` reçoit les clés **publiques** demandées par le service. |
-| `social[].url` / `handle` | Chaque réseau renseigné apparaît sur Contact et dans le pied de page. |
-| `site.url` | Domaine de production (puis `npm run sync`). |
+| `identity` | Nom, rôle, description, portrait optionnel (`photo.src`) |
+| `contact.whatsapp` / `whatsappDisplay` | Numéro WhatsApp (chiffres seuls) et son affichage |
+| `contact.email` | Optionnel. Vide = aucune adresse affichée nulle part |
+| `contact.form.endpoint` | Optionnel. URL d’un service de formulaire (Formspree, Getform…). Vide = pas de formulaire |
+| `social` | Les quatre réseaux affichés : GitHub, Instagram, TikTok, WhatsApp |
+| `theme.accent` | Couleur d’accent du thème clair (facultatif) |
+| `motion.enabled` | `false` coupe toutes les animations pour tout le monde |
+| `content.revealUnverified` | Affiche les informations marquées « à confirmer » (voir §4) |
+| `seo` | Titres et descriptions de chaque page |
 
-N’ajoutez jamais de secret dans ces fichiers : tout ce qui est déployé est public.
+Après une modification de `site.url`, `identity` ou `seo` :
 
-## 4. Points à confirmer
+```bash
+npm run sync       # met à jour les balises SEO des pages, sitemap.xml et robots.txt
+npm run assets     # régénère l’image de partage et les icônes (nécessite Playwright)
+```
 
-Les contenus incertains sont marqués `verify: true` dans `data/projects.js` et **masqués** tant que
-`settings.content.revealUnverified` vaut `false`. Une fois un point confirmé, retirez `verify: true`
-(ou supprimez l’élément s’il est faux).
+Ne mettez jamais de mot de passe, de jeton ou de clé privée dans ce dossier : tout y est public.
 
-- **Llamabuzz** : rôles utilisateur / administrateur ; Mobile Money et retraits. Orthographe définitive
-  du nom (le site affiche partout « Llamabuzz » ; la variante « Llamabuz » n’y apparaît pas).
-- **KEWA** : dépendance `@itsliaaa/baileys` et intégration `FreeModel.in`. La séparation « existant /
-  refonte en cours / envisagé » de l’étude de cas est à relire.
-- **Statuts** : Bothub « Usage personnel », Sillon « En ligne », API Sillon « En ligne », KEWA
-  « Refonte en cours » ; Bizgab et Llamabuzz sans statut. La racine de `api.xillon.site` répond 404,
-  c’est pourquoi l’API est citée en texte, sans lien.
-- **Bizgab** : aucune technologie n’est listée faute d’information confirmée (champ `stack`).
-- **Dates** : aucune année (`year`) ni période (`period` dans `data/experience.js`) n’est inventée ;
-  elles s’afficheront dès qu’elles seront renseignées.
-- **Liens publics** : seul `xillon.site` est lié. Ajoutez les autres dans `links` s’ils sont publics.
+## 4. Points à confirmer avant publication
 
-## 5. Visuels
+Ces informations sont présentes dans `data/projects.js` avec `verify: true`. Elles restent
+**masquées** tant que `content.revealUnverified` vaut `false`. Une fois confirmées, retirez
+simplement `verify: true` de l’élément concerné.
 
-- Les visuels des projets sont des **compositions génératives** (`scripts/covers.js`), toujours légendées
-  comme telles. Ce ne sont pas des captures d’écran.
-- Pour publier de vraies captures : les déposer dans `assets/images/projects/` et les déclarer dans le
-  champ `gallery` du projet. Elles remplacent alors les planches génératives.
-- Les démonstrations se déclarent dans `demos` (`{ label, url }`).
-- Aucun portrait n’est publié : voir `assets/images/profile/README.md`.
-- `npm run assets` régénère les couvertures SVG, les cartes Open Graph en 1200×630 et les icônes PNG.
-  Il demande Playwright (`npm i -D playwright && npx playwright install chromium`) ; sans Playwright,
-  seuls les SVG sont produits.
+- **Kewaa** : utilisation de la dépendance `@itsliaaa/baileys` et de `FreeModel.in`.
+- **Llamabuzz** : rôles utilisateur / administrateur ; retraits via Mobile Money.
+- **Llamabuzz** : orthographe exacte du nom (Llamabuzz ou Llamabuz).
 
-## 6. Modifier le contenu
+À compléter si vous le souhaitez (les textes actuels sont volontairement courts, faute
+d’informations vérifiées) :
 
-| Je veux… | Fichier |
-| --- | --- |
-| Changer un texte d’étude de cas, une stack, un statut | `data/projects.js` |
-| Ajouter un projet | `data/projects.js`, puis `npm run sync` et `npm run assets` |
-| Changer les jalons du parcours | `data/experience.js` |
-| Changer domaines et compétences | `data/skills.js` |
-| Changer menu et libellés | `data/navigation.js` |
-| Titres et descriptions SEO | `settings.js` → `seo`, puis `npm run sync` |
-| Couleurs, vitesse des animations, préchargeur | `settings.js` → `theme`, `motion` |
+- **IPTV** : technologies utilisées, ce que fait exactement le projet, lien éventuel.
+- **Bots WhatsApp et Telegram** : technologie utilisée pour les bots Telegram.
+- **Projets logiciels** (C, C++, Python) : exemples concrets à présenter.
+- **Bizgab** : technologies utilisées et lien public éventuel.
+- Pour donner une page complète à un projet, passez `detail: true` et remplissez les mêmes
+  champs que Sillon ou Bothub (`intro`, `problem`, `features`, `built`, `decisions`, `challenges`).
 
-## 7. Accessibilité et comportement
+## 5. Images
 
-- Navigation complète au clavier, lien d’évitement, focus visible, menu en dialogue avec piège de focus.
-- `prefers-reduced-motion` respecté. Un bouton du pied de page coupe aussi les animations (mémorisé).
-- Curseur personnalisé uniquement avec un pointeur fin ; le curseur natif reste visible.
-- Défilement Lenis synchronisé avec ScrollTrigger. Défilement natif sur écran tactile.
-- Transitions entre pages sans SPA : seuls les clics simples sur un lien interne sont animés. Ctrl ou ⌘
-  + clic, clic du milieu et nouvel onglet gardent leur comportement natif.
-- Raccourci clavier `G` : affiche la grille de mise en page.
+- Les images des projets sont des **illustrations générées** (`scripts/covers.js`), indiquées
+  comme telles sur le site. Pour afficher de vraies captures, voir
+  `assets/images/projects/README.md`.
+- Portrait : déposez le fichier dans `assets/images/profile/`, puis renseignez
+  `identity.photo.src` dans `settings.js`.
 
-## 8. Tests effectués
+## 6. Comportement et accessibilité
 
-Les tests Playwright (Chromium) ont été lancés sur le serveur local :
+- Thème clair ou sombre selon le réglage du système.
+- Animations discrètes : apparition progressive des blocs et transition entre les pages
+  (navigateurs compatibles). Elles sont désactivées si le système demande moins de mouvement,
+  et un bouton en pied de page permet de les couper.
+- Navigation complète au clavier, lien d’évitement, focus visible, menu mobile accessible
+  (Échap pour fermer), structure de titres cohérente, textes alternatifs.
+- Sans JavaScript, le contenu statique et la navigation restent accessibles.
+- Les anciennes adresses `?slug=sillon-api` et `?slug=kewa` mènent automatiquement
+  vers Sillon et Kewaa.
 
-- 12 URL (6 pages et 6 études de cas) en 1440, 1024, 375 et 320 px ; puis en mouvement réduit et en
-  tactile.
-- Aucune erreur console, aucune ressource en 404, aucun débordement horizontal, un seul `h1` par page,
-  aucun bouton sans nom, aucun identifiant dupliqué, contenus révélés.
-- États d’erreur des études de cas : slug absent, vide, invalide (`../etc`), inconnu (avec suggestion).
-  Page 404 avec suggestion d’URL proche.
-- Filtres : chaque catégorie, état vide, navigation aux flèches, synchronisation `?filter=`.
-- Menu mobile (375 et 320) : ouverture, piège de focus, Échap, retour du focus.
-- Transitions et retour arrière (bfcache). Tous les liens internes résolus. Redirections de `vercel.json`.
-- Contact testé dans les deux états : neutre et configuré (copie de l’adresse, validation et envoi du
-  formulaire sur un service simulé).
+## 7. Polices et licences
 
-Licences : `vendor/LICENSES.md` (GSAP Standard License, Lenis MIT) et `assets/fonts/OFL-*.txt`.
+Instrument Sans et JetBrains Mono, hébergées dans `assets/fonts`, sous licence SIL Open Font
+License (fichiers `OFL-*.txt`).

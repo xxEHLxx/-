@@ -1,727 +1,135 @@
 /**
- * data/projects.js — case studies
+ * data/projects.js — projects
  * ------------------------------------------------------------------
- * Every project page (/pages/project.html?slug=…) and every project tile
- * is generated from this file. Content is written per project: nothing is
- * shared between case studies except the structure.
+ * Cards on the home page and on /pages/projects.html, and every detail page
+ * (/pages/project.html?slug=…), are generated from this file.
  *
  * Conventions
- *  - `year`, `status`, `links`, `gallery`, `demos`: leave empty/null when unknown.
- *    Empty fields are not rendered — no placeholder is ever shown to visitors.
- *  - `verify: true` marks a fact that must be confirmed by the owner before
- *    publication. Flagged items stay hidden while `settings.content.revealUnverified`
- *    is false. See README › "Points à confirmer".
- *  - `gallery` accepts real visuals: { src, alt, caption, width, height }.
- *    While empty, the page shows generated graphic plates, captioned as such.
- *  - `cover.motif` selects the generative composition (scripts/covers.js).
+ *  - `detail: true` gives the project its own page. Without it, the project
+ *    appears in the "Autres projets" list with its short text only.
+ *  - Empty fields (`links`, `stack`, `status`, `gallery`…) are not rendered.
+ *  - `verify: true` marks a fact that still has to be confirmed. It stays
+ *    hidden while `settings.content.revealUnverified` is false.
+ *  - `gallery` accepts real screenshots: { src, alt, caption, width, height }.
+ *    While it is empty, the page shows a generated illustration, labelled as such.
+ *  - `cover` selects the generated illustration (scripts/covers.js).
  *
- * Section types used in `sections`:
- *  split · list · flow · endpoints · anatomy · states · board · journeys · scope
+ * Extra section types (`sections`): flow · states · board · journeys · scope · list
  */
 
 export const categories = [
   { id: 'all', label: 'Tous' },
-  { id: 'platforms', label: 'Plateformes' },
-  { id: 'applications', label: 'Applications' },
-  { id: 'api', label: 'API & Backend' },
-  { id: 'infrastructure', label: 'Infrastructure' },
-  { id: 'experiments', label: 'Expérimentations' },
+  { id: 'web', label: 'Web' },
+  { id: 'bots', label: 'Bots' },
+  { id: 'tools', label: 'Outils' },
+  { id: 'other', label: 'Autres' },
 ];
-
-export const statusTones = {
-  live: 'En ligne',
-  internal: 'Usage personnel',
-  redesign: 'Refonte en cours',
-};
 
 export const projects = [
   /* ================================================================
-   * 01 — BOTHUB
-   * ================================================================ */
-  {
-    slug: 'bothub',
-    index: '01',
-    name: 'Bothub',
-    kicker: 'Plateforme personnelle de gestion et d’hébergement de projets',
-    categories: ['infrastructure', 'platforms'],
-    stack: ['Node.js', 'Docker', 'Nginx', 'PM2', 'Supabase'],
-    status: { label: 'Usage personnel', tone: 'internal' },
-    year: null,
-    featured: true,
-    size: 'xl',
-    links: [],
-    cover: { motif: 'containers' },
-    role: 'Conception, architecture, développement, exploitation',
-
-    intro:
-      'Bothub centralise dans un seul panneau web la création, le déploiement et l’exploitation de projets de natures différentes : sites web, bots WhatsApp ou Telegram, applications backend, API et applications complètes.',
-    summary:
-      'Inspirée de certains principes des panneaux de gestion de serveurs, Bothub n’est ni un SaaS commercial, ni un hébergeur public, ni une plateforme de vente de bots. C’est un outil de travail : une couche d’administration simplifiée posée sur une infrastructure conteneurisée, pensée pour gérer ses propres projets sans manipuler directement le système.',
-
-    context:
-      'Multiplier les projets, c’est multiplier les façons de les lancer. Un site, un bot connecté à une messagerie, une API Node.js et une application complète n’ont ni le même cycle de vie, ni les mêmes besoins en ports, en domaines, en stockage ou en supervision. Sans outil commun, chaque déploiement devient une suite de commandes à retrouver, chaque redémarrage une intervention manuelle et chaque journal un fichier à chercher.',
-    problem:
-      'Comment exploiter de nombreux projets hétérogènes sur une même infrastructure, en les gardant isolés les uns des autres, sans exposer les commandes système et sans transformer chaque opération courante en séance de maintenance ?',
-    vision:
-      'Faire de l’infrastructure un produit. Chaque projet devient une entité lisible — un état, une configuration, un environnement d’exécution, des journaux, un domaine — et les opérations courantes tiennent en une action : déployer, redémarrer, arrêter, consulter.',
-
-    objectives: [
-      'Centraliser la gestion de projets de natures différentes dans un panneau unique.',
-      'Isoler chaque projet dans son propre environnement d’exécution conteneurisé.',
-      'Rendre les opérations courantes accessibles sans exposer les commandes système.',
-      'Encadrer les ressources consommées par chaque projet.',
-      'Contrôler l’attribution des ports et le rattachement des domaines.',
-      'Séparer structurellement les journaux des applications et ceux de la plateforme.',
-    ],
-
-    features: [
-      { title: 'Panneau web', text: 'Point d’entrée unique : accès sécurisé, navigation entre les projets, opérations et journaux au même endroit.' },
-      { title: 'Tableau de bord', text: 'Vue d’ensemble des projets et de leurs états de fonctionnement, pour savoir d’un coup d’œil ce qui tourne, ce qui est arrêté et ce qui demande une intervention.' },
-      { title: 'Création de projet', text: 'Un parcours qui déclare le projet, son type — site web, bot WhatsApp ou Telegram, backend, API, application complète — et son environnement d’exécution.' },
-      { title: 'Gestion des applications', text: 'Chaque projet dispose de sa fiche : configuration, variables d’environnement, environnement d’exécution, domaine, port attribué, volumes.' },
-      { title: 'Cycle de vie', text: 'Déploiement, redémarrage et arrêt depuis l’interface, avec un retour d’état explicite plutôt qu’une sortie de terminal brute.' },
-      { title: 'Logs applicatifs', text: 'Les journaux produits par chaque application déployée se consultent depuis sa fiche, sans accès au serveur.' },
-      { title: 'Domaines & ports', text: 'Les ports sont attribués par la plateforme et les domaines rattachés via le reverse proxy : aucun projet ne s’expose lui-même.' },
-      { title: 'Données persistantes', text: 'Des volumes dédiés conservent les données de chaque projet au-delà des redémarrages et des redéploiements.' },
-    ],
-
-    subsystems: [
-      { name: 'Interface d’administration', role: 'Présentation', items: ['Tableau de bord', 'Fiches projets', 'Formulaires de configuration', 'Visionneuse de journaux'] },
-      { name: 'API de la plateforme', role: 'Orchestration · Node.js', items: ['Validation des demandes', 'Traduction en opérations conteneurs', 'Suivi des états', 'Contrôle des droits'] },
-      { name: 'Moteur d’exécution', role: 'Conteneurs · Docker', items: ['Un conteneur par projet', 'Réseaux internes', 'Ressources limitées', 'Volumes persistants'] },
-      { name: 'Routage', role: 'Exposition · Nginx', items: ['Reverse proxy', 'Rattachement des domaines', 'Redirection vers les ports attribués'] },
-      { name: 'Processus', role: 'Supervision · PM2', items: ['Services de la plateforme', 'Relance automatique', 'Journaux internes'] },
-      { name: 'Données', role: 'État · Supabase', items: ['Projets et configurations', 'États de fonctionnement', 'Métadonnées d’exploitation'] },
-    ],
-
-    architecture: {
-      text:
-        'Bothub sépare la décision de l’exécution. L’interface ne parle qu’à l’API de la plateforme ; l’API valide la demande, enregistre l’état dans Supabase, puis pilote Docker. Nginx n’expose vers l’extérieur que ce qui doit l’être. Aucun projet ne connaît les autres.',
-      layers: [
-        { name: 'Interface', nodes: ['Panneau web', 'Tableau de bord', 'Journaux'] },
-        { name: 'Plateforme', nodes: ['API Node.js', 'PM2', 'Supabase'] },
-        { name: 'Exécution', nodes: ['Docker', 'Réseaux internes', 'Volumes'] },
-        { name: 'Exposition', nodes: ['Nginx', 'Domaines', 'Ports attribués'] },
-      ],
-    },
-
-    sections: [
-      {
-        type: 'flow',
-        title: 'Cycle de vie d’un projet',
-        intro: 'L’interface traduit chaque opération en transition d’état. Le visiteur du panneau voit un état, jamais une commande.',
-        steps: [
-          { label: 'Création', text: 'Type, environnement d’exécution, configuration.' },
-          { label: 'Déploiement', text: 'Conteneur créé, réseau interne, volume, port.' },
-          { label: 'En fonctionnement', text: 'Domaine routé par Nginx, journaux disponibles.' },
-          { label: 'Redémarrage', text: 'Relance du conteneur sans toucher aux autres projets.' },
-          { label: 'Arrêt', text: 'Le projet s’arrête, ses données persistantes restent.' },
-        ],
-      },
-      {
-        type: 'split',
-        title: 'Deux familles de journaux',
-        intro: 'Mélanger les journaux des applications et ceux de la plateforme rend les deux inexploitables. La séparation est structurelle.',
-        columns: [
-          { label: 'Logs applicatifs', text: 'Produits par les projets déployés. Ils appartiennent au projet, se consultent depuis sa fiche et servent à comprendre son comportement.' },
-          { label: 'Logs plateforme', text: 'Produits par Bothub : opérations, erreurs d’orchestration, maintenance. Ils servent à exploiter la plateforme et ne sont jamais mêlés aux journaux des projets.' },
-        ],
-      },
-      {
-        type: 'list',
-        title: 'Exigences de sécurité et d’isolation',
-        items: [
-          'Chaque projet s’exécute dans un conteneur distinct.',
-          'Des réseaux internes empêchent un projet d’atteindre les autres.',
-          'Les ressources de chaque conteneur sont limitées.',
-          'Ports et domaines sont attribués et contrôlés par la plateforme.',
-          'Aucune commande système n’est exposée dans l’interface.',
-          'Les détails d’infrastructure — adresses, chemins, identifiants — ne sont jamais publiés.',
-        ],
-      },
-    ],
-
-    decisions: [
-      { title: 'Un conteneur par projet', text: 'L’isolation est la règle par défaut : système de fichiers, réseau et limites propres à chaque projet. Un projet défaillant ne peut pas entraîner les autres.' },
-      { title: 'Nginx en frontal', text: 'Un reverse proxy unique gère l’exposition des domaines et redirige vers les ports attribués. Les conteneurs ne sont pas joignables directement.' },
-      { title: 'PM2 pour la plateforme elle-même', text: 'Les services de Bothub sont supervisés séparément des applications hébergées : la plateforme se relance indépendamment de ce qu’elle exécute.' },
-      { title: 'Supabase comme source de vérité', text: 'Projets, configurations et états sont décrits en base. L’interface lit un état cohérent au lieu d’interroger le système à chaque affichage.' },
-      { title: 'Une administration volontairement simplifiée', text: 'L’interface expose des intentions — déployer, redémarrer, arrêter — et non des commandes. Les détails internes restent internes.' },
-    ],
-
-    challenges: [
-      { title: 'L’hétérogénéité', text: 'Un bot de messagerie, une API et un site n’ont ni le même point d’entrée ni les mêmes besoins réseau. Le modèle de projet doit être assez générique pour tous les couvrir, assez précis pour rester utile.' },
-      { title: 'Isoler sans complexifier', text: 'Réseaux internes, limites et volumes doivent s’appliquer systématiquement sans que créer un projet devienne un exercice d’infrastructure.' },
-      { title: 'La maintenance', text: 'Mises à jour, nettoyages et redémarrages de la plateforme doivent se faire sans interrompre les projets qui n’en dépendent pas.' },
-    ],
-
-    contribution: [
-      'Conception du produit et du modèle de projet.',
-      'Architecture de la plateforme et de son isolation.',
-      'Développement de l’interface d’administration et de l’API.',
-      'Intégration de Docker, Nginx, PM2 et Supabase.',
-      'Exploitation et maintenance.',
-    ],
-
-    gallery: [],
-    demos: [],
-  },
-
-  /* ================================================================
-   * 02 — SILLON (xillon.site)
+   * SILLON
    * ================================================================ */
   {
     slug: 'sillon',
-    index: '02',
     name: 'Sillon',
-    kicker: 'Plateforme musicale web — découverte, écoute, bibliothèque',
-    categories: ['platforms', 'applications'],
-    stack: ['Node.js', 'Supabase', 'Cloudflare R2', 'Capacitor', 'IndexedDB', 'AES-256-GCM', 'Android Keystore'],
-    status: { label: 'En ligne', tone: 'live' },
-    year: null,
+    detail: true,
     featured: true,
-    size: 'l',
+    summary: 'Une plateforme musicale web, avec un lecteur qui ne s’interrompt pas quand on change de page.',
+    categories: ['web'],
+    stack: ['JavaScript', 'Node.js', 'Capacitor'],
+    status: { label: 'En ligne', tone: 'live' },
     links: [{ label: 'xillon.site', url: 'https://xillon.site' }],
-    related: ['sillon-api'],
-    cover: { motif: 'grooves' },
-    role: 'Conception produit, interface, lecteur, architecture mobile',
+    cover: 'grooves',
+    role: 'Conception, interface, développement web et mobile',
 
     intro:
-      'Sillon est une plateforme musicale web à l’identité propre : un catalogue d’artistes, d’albums et de morceaux, une expérience de découverte et un lecteur audio persistant.',
-    summary:
-      'Le produit principal, publié sur xillon.site, s’appuie sur une API musicale indépendante — api.xillon.site — documentée dans sa propre étude de cas. Sillon porte l’expérience : parcourir, rechercher, écouter, enchaîner. L’application mobile, construite avec Capacitor, ajoute l’écoute hors ligne avec un stockage local chiffré.',
-
-    context:
-      'Écouter de la musique sur le web, c’est souvent naviguer entre des pages qui coupent la lecture, attendre des listes qui ne finissent pas de charger, ou perdre sa file d’attente au premier changement de vue. L’écoute est fragile précisément là où elle devrait être la plus continue.',
+      'Sillon est une plateforme d’écoute de musique, en ligne sur xillon.site. On y parcourt un catalogue d’artistes, d’albums et de morceaux, on cherche, on écoute. Une application mobile reprend la même interface et ajoute l’écoute hors ligne.',
     problem:
-      'Construire une expérience musicale fluide — découverte, recherche, fiches, lecture — qui reste stable face aux aléas du réseau et des flux audio, qui fonctionne réellement sur mobile, et qui ne mélange pas les responsabilités de l’interface avec celles du service musical.',
-    vision:
-      'Un lieu d’écoute avec sa propre identité, où la musique ne s’arrête pas quand on navigue, où chaque état — chargement, erreur, liste vide — est conçu, et où le mobile n’est pas une version réduite du web.',
-
-    objectives: [
-      'Rendre la découverte et la recherche rapides dans tout le catalogue.',
-      'Présenter artistes, albums et morceaux dans des fiches structurées.',
-      'Maintenir un lecteur persistant et une file d’attente continue.',
-      'Charger le catalogue progressivement pour préserver la fluidité.',
-      'Traiter explicitement les erreurs réseau, les erreurs audio et les listes vides.',
-      'Proposer sur mobile une écoute hors ligne sécurisée.',
-    ],
+      'Sur beaucoup de sites d’écoute, la musique s’arrête dès qu’on change de page, la file d’attente se perd et les listes mettent du temps à s’afficher. Je voulais une écoute continue, des pages rapides, et des erreurs expliquées clairement plutôt que des écrans vides.',
 
     features: [
-      { title: 'Découverte', text: 'Une entrée éditoriale dans le catalogue, pensée pour faire circuler entre artistes, albums et morceaux.' },
-      { title: 'Recherche & résultats', text: 'Une recherche transversale dont les résultats distinguent artistes, albums et morceaux, chacun menant à sa fiche.' },
-      { title: 'Tendances', text: 'Une sélection de tendances affichée lorsque le service musical en fournit ; absente sinon, sans écran vide trompeur.' },
-      { title: 'Fiches artistes', text: 'Identité de l’artiste, albums et morceaux associés, point de départ de la lecture.' },
-      { title: 'Fiches albums', text: 'Métadonnées de l’album et liste ordonnée de ses morceaux, lisible et jouable directement.' },
-      { title: 'Listes de morceaux', text: 'Un format unique de liste, réutilisé dans les fiches et les résultats, qui alimente la file d’attente.' },
-      { title: 'Lecteur persistant', text: 'Le lecteur vit au-dessus de la navigation : il conserve le morceau courant et la file d’attente lorsque l’architecture permet la continuité entre les pages.' },
-      { title: 'Écoute hors ligne', text: 'Sur mobile, des morceaux peuvent être conservés localement dans un format chiffré, lisible uniquement par l’application.' },
+      { title: 'Découverte et recherche', text: 'Une recherche dans tout le catalogue, avec des résultats séparés entre artistes, albums et morceaux.' },
+      { title: 'Fiches artistes et albums', text: 'Chaque artiste et chaque album a sa page, avec la liste de ses morceaux, jouable directement.' },
+      { title: 'Lecteur persistant', text: 'Le lecteur reste en place pendant la navigation et garde le morceau en cours et la file d’attente.' },
+      { title: 'Application mobile', text: 'Une application construite avec Capacitor, qui permet de garder des morceaux pour les écouter sans connexion. Ils sont stockés chiffrés sur l’appareil.' },
     ],
 
-    subsystems: [
-      { name: 'Interface web', role: 'xillon.site', items: ['Découverte', 'Recherche', 'Fiches artistes & albums', 'États de chargement et d’erreur'] },
-      { name: 'Lecteur', role: 'Audio persistant', items: ['Lecture / pause', 'Précédent / suivant', 'Progression & volume', 'File d’attente'] },
-      { name: 'Application mobile', role: 'Capacitor', items: ['Interface adaptée au tactile', 'Écoute hors ligne', 'Stockage IndexedDB chiffré', 'Clés dans le Keystore Android'] },
-      { name: 'Service musical', role: 'api.xillon.site', items: ['Recherche & tendances', 'Résolution et diffusion des flux', 'Paroles', 'Proxy'] },
-    ],
-
-    architecture: {
+    built: {
       text:
-        'L’interface ne sait pas d’où vient la musique : elle consomme l’API musicale et se concentre sur l’expérience. Le lecteur est isolé du reste de l’interface pour survivre à la navigation. Sur mobile, Capacitor réutilise l’interface web et lui donne accès au stockage local et au Keystore Android.',
-      layers: [
-        { name: 'Interfaces', nodes: ['Web · xillon.site', 'Mobile · Capacitor'] },
-        { name: 'Expérience', nodes: ['Lecteur persistant', 'File d’attente', 'Catalogue progressif'] },
-        { name: 'Services', nodes: ['API · api.xillon.site', 'Supabase · métadonnées'] },
-        { name: 'Stockage', nodes: ['Cloudflare R2', 'IndexedDB chiffrée'] },
+        'L’interface web est écrite en JavaScript. Le lecteur est traité comme une couche à part, au-dessus des pages, pour que la navigation ne coupe pas la lecture. Le catalogue se charge par petits lots, ce qui garde les listes fluides, même sur un téléphone modeste. L’application mobile réutilise l’interface web grâce à Capacitor.',
+      parts: [
+        { name: 'Interface web', text: 'Découverte, recherche, fiches.' },
+        { name: 'Lecteur', text: 'Lecture, file d’attente, progression, volume.' },
+        { name: 'Application mobile', text: 'Interface tactile et écoute hors ligne.' },
       ],
     },
 
     sections: [
-      {
-        type: 'anatomy',
-        title: 'Anatomie du lecteur',
-        intro: 'Le lecteur est le seul composant qui ne doit jamais disparaître. Chaque commande a un rôle précis et un état visible.',
-        items: [
-          { label: 'Lecture / Pause', text: 'Commande principale, toujours atteignable, au clavier comme au toucher.' },
-          { label: 'Précédent', text: 'Revient au morceau précédent de la file.' },
-          { label: 'Suivant', text: 'Passe au morceau suivant de la file.' },
-          { label: 'Progression', text: 'Position dans le morceau, consultable et déplaçable.' },
-          { label: 'Volume', text: 'Réglage indépendant du morceau joué.' },
-          { label: 'Morceau courant', text: 'Titre, artiste et visuel du morceau en lecture.' },
-          { label: 'File d’attente', text: 'Ordre de lecture construit depuis les listes, fiches et résultats.' },
-          { label: 'Continuité', text: 'Le lecteur persiste entre les pages lorsque l’architecture le permet.' },
-        ],
-      },
       {
         type: 'states',
-        title: 'Des états conçus, pas subis',
-        intro: 'Le réseau échoue, un flux peut être indisponible, une liste peut être vide. Chaque cas possède une réponse visuelle dédiée.',
+        title: 'Les états de l’interface',
+        intro: 'Le réseau peut échouer et une liste peut être vide. J’ai donné à chaque cas un affichage précis.',
         items: [
-          { label: 'Chargement', text: 'Le catalogue arrive par lots ; des emplacements stables évitent les sauts de mise en page.', tone: 'neutral' },
-          { label: 'Erreur réseau', text: 'Message explicite et possibilité de relancer, sans perdre le contexte de navigation.', tone: 'warn' },
-          { label: 'Erreur audio', text: 'Un flux indisponible est signalé comme tel. Pas de source de repli silencieuse : ce qui est annoncé est ce qui est joué.', tone: 'warn' },
-          { label: 'Liste vide', text: 'Une recherche sans résultat ou une section sans contenu affiche un état clair, jamais un écran blanc.', tone: 'neutral' },
-        ],
-      },
-      {
-        type: 'flow',
-        title: 'Écoute hors ligne sécurisée',
-        intro: 'Sur Android, un morceau conservé pour l’écoute hors ligne n’est jamais stocké en clair.',
-        steps: [
-          { label: 'Flux audio', text: 'Le morceau est récupéré depuis le service musical.' },
-          { label: 'Blocs de 256 Kio', text: 'Le traitement se fait par blocs : la mémoire reste bornée, quelle que soit la durée.' },
-          { label: 'AES-256-GCM', text: 'Chaque bloc est chiffré et authentifié.' },
-          { label: 'IndexedDB · .sln', text: 'Les blocs sont rangés localement dans le format sécurisé .sln.' },
-          { label: 'Keystore Android', text: 'La clé est protégée par le Keystore du système, hors du stockage de l’application.' },
-        ],
-      },
-      {
-        type: 'split',
-        title: 'Deux produits, deux responsabilités',
-        intro: 'Sillon et son API sont connectés, mais distincts. Ils ne partagent ni le même périmètre, ni les mêmes contraintes.',
-        columns: [
-          { label: 'xillon.site', title: 'Sillon', text: 'Le produit : identité, découverte, fiches, lecteur, mobile. Il consomme l’API comme un client.' },
-          { label: 'api.xillon.site', title: 'Sillon API', text: 'Le service musical : recherche, tendances, flux, paroles, proxy. Il a sa propre responsabilité technique.', link: { label: 'Étude de cas de l’API', href: '/pages/project.html?slug=sillon-api' } },
+          { label: 'Chargement', text: 'Des emplacements fixes réservent la place du contenu, pour éviter que la page saute.' },
+          { label: 'Erreur réseau', text: 'Un message clair et un bouton pour réessayer, sans perdre la page en cours.' },
+          { label: 'Morceau indisponible', text: 'Le problème est signalé. Le lecteur ne remplace pas le morceau par un autre en silence.' },
+          { label: 'Aucun résultat', text: 'Une recherche vide affiche un message, jamais un écran blanc.' },
         ],
       },
     ],
 
     decisions: [
-      { title: 'Séparer le produit de l’API', text: 'L’interface et le service musical évoluent à des rythmes différents. Les séparer permet de faire évoluer l’un sans fragiliser l’autre.' },
-      { title: 'Un lecteur hors du cycle des pages', text: 'Le lecteur est traité comme une couche persistante plutôt que comme un élément de page, pour que la navigation n’interrompe pas l’écoute.' },
-      { title: 'Chargement progressif du catalogue', text: 'Les listes arrivent par lots, ce qui garde l’interface réactive et limite la mémoire consommée sur mobile.' },
-      { title: 'Aucun repli silencieux sur les flux audio', text: 'Lorsqu’un flux concerné échoue, l’erreur est remontée et affichée. Remplacer discrètement la source rendrait le comportement imprévisible.' },
-      { title: 'Chiffrement par blocs', text: 'Découper en blocs de 256 Kio permet d’écrire et de lire progressivement sans charger un fichier entier en mémoire.' },
-      { title: 'Cloudflare R2 pour les ressources', text: 'Les ressources concernées sont servies depuis un stockage objet, découplé du serveur applicatif.' },
+      { title: 'Un lecteur hors des pages', text: 'Le lecteur ne dépend d’aucune page en particulier. C’est ce qui permet de naviguer sans couper la musique.' },
+      { title: 'Un catalogue chargé par lots', text: 'Afficher les listes progressivement garde l’interface réactive et limite la mémoire utilisée sur mobile.' },
+      { title: 'Dire la vérité sur les erreurs', text: 'Quand un morceau ne peut pas être lu, je préfère l’indiquer plutôt que de jouer autre chose sans prévenir.' },
     ],
 
     challenges: [
-      { title: 'La continuité d’écoute', text: 'Garder un morceau et une file d’attente stables pendant que l’interface change autour d’eux.' },
-      { title: 'La mémoire sur mobile', text: 'Un catalogue volumineux et des fichiers audio lourds sur des appareils contraints : d’où le chargement progressif et le traitement par blocs.' },
-      { title: 'L’imprévisibilité du réseau', text: 'Chaque appel peut échouer. L’interface doit le dire clairement, sans perdre l’état de l’utilisateur.' },
-      { title: 'La sécurité hors ligne', text: 'Conserver des morceaux localement sans les exposer : chiffrement authentifié et clés confiées au système.' },
-    ],
-
-    contribution: [
-      'Conception du produit et de son identité.',
-      'Interfaces de découverte, de recherche et de fiches.',
-      'Lecteur persistant et file d’attente.',
-      'Architecture mobile avec Capacitor et stockage hors ligne chiffré.',
+      { title: 'La continuité', text: 'Garder un morceau et une file d’attente stables pendant que l’interface change autour d’eux.' },
+      { title: 'Le mobile', text: 'Des fichiers audio lourds sur des téléphones limités en mémoire et en connexion.' },
+      { title: 'L’écoute hors ligne', text: 'Conserver des morceaux sur l’appareil sans qu’ils soient lisibles en dehors de l’application.' },
     ],
 
     gallery: [],
-    demos: [],
   },
 
   /* ================================================================
-   * 03 — SILLON API (api.xillon.site)
+   * KEWAA
    * ================================================================ */
   {
-    slug: 'sillon-api',
-    index: '03',
-    name: 'Sillon API',
-    kicker: 'API musicale indépendante — api.xillon.site',
-    categories: ['api'],
-    stack: ['Node.js', 'Supabase', 'Cloudflare R2'],
-    status: { label: 'En ligne', tone: 'live' },
-    year: null,
-    featured: false,
-    size: 'm',
-    domain: 'api.xillon.site',
-    links: [],
-    related: ['sillon'],
-    cover: { motif: 'routes' },
-    role: 'Conception et développement du service',
-
-    intro:
-      'L’API de Sillon est un service musical indépendant : recherche, tendances, résolution et diffusion de flux, téléchargement, paroles et proxy. Elle est connectée au site, mais porte sa propre responsabilité technique.',
-    summary:
-      'Servie depuis api.xillon.site, elle est construite en Node.js et s’appuie sur Supabase pour les métadonnées et les index du catalogue. Son périmètre est strictement musical : elle ne fournit aucune fonctionnalité d’intelligence artificielle.',
-
-    context:
-      'Une interface musicale a besoin de beaucoup plus qu’une liste de fichiers : retrouver un morceau, connaître ses métadonnées, résoudre une source, diffuser un flux, afficher des paroles. Placer toute cette logique dans l’interface la rendrait lourde, fragile et impossible à réutiliser.',
-    problem:
-      'Offrir un point d’accès unique, stable et documentable à toutes les opérations musicales, sans exposer de jetons ou d’URL temporaires, et sans mêler à ce service des responsabilités qui ne sont pas les siennes.',
-    vision:
-      'Une API au périmètre net : tout ce qui concerne la musique, rien d’autre. Chaque route a un rôle, chaque erreur est explicite, et les clients — web ou mobile — consomment le même contrat.',
-
-    objectives: [
-      'Centraliser la recherche, les tendances et les métadonnées du catalogue.',
-      'Résoudre et diffuser les flux audio de manière contrôlée.',
-      'Servir les paroles et les téléchargements depuis le même service.',
-      'Ne jamais exposer de jeton ni d’URL temporaire au client.',
-      'Rester dédiée à la musique, indépendamment de l’interface.',
-    ],
-
-    features: [
-      { title: 'Recherche', text: 'Interrogation du catalogue par les index de recherche, avec des résultats typés.' },
-      { title: 'Tendances', text: 'Une sélection de tendances, fournie lorsqu’elle est disponible.' },
-      { title: 'Flux audio', text: 'Diffusion des morceaux, sans source de repli sur les flux concernés.' },
-      { title: 'Résolution', text: 'Transformation d’une référence externe en ressource audio exploitable.' },
-      { title: 'Paroles', text: 'Récupération des paroles associées à un morceau.' },
-      { title: 'Proxy', text: 'Relais des ressources distantes pour le client, sans exposer les adresses temporaires.' },
-    ],
-
-    subsystems: [
-      { name: 'Routage', role: 'Node.js', items: ['Routes /api/*', 'Validation des paramètres', 'Réponses d’erreur explicites'] },
-      { name: 'Catalogue', role: 'Supabase', items: ['Métadonnées', 'Index de catalogue', 'Services de recherche'] },
-      { name: 'Flux', role: 'Audio', items: ['Résolution des sources', 'Diffusion', 'Téléchargement'] },
-      { name: 'Ressources', role: 'Cloudflare R2', items: ['Stockage objet des ressources concernées'] },
-    ],
-
-    architecture: {
-      text:
-        'Les clients ne connaissent que les routes /api/*. Derrière, l’API interroge Supabase pour le catalogue, résout les sources et diffuse les flux. Les éléments sensibles — jetons, adresses temporaires — restent côté serveur.',
-      layers: [
-        { name: 'Clients', nodes: ['xillon.site', 'Application mobile'] },
-        { name: 'API · Node.js', nodes: ['search', 'trending', 'stream', 'ytplay', 'yt-resolve', 'download', 'lyrics', 'proxy'] },
-        { name: 'Catalogue', nodes: ['Supabase', 'Métadonnées', 'Index'] },
-        { name: 'Ressources', nodes: ['Cloudflare R2', 'Sources externes'] },
-      ],
-    },
-
-    sections: [
-      {
-        type: 'endpoints',
-        title: 'Surface de l’API',
-        intro: 'Huit routes, une responsabilité chacune. Les paramètres internes, jetons et URL temporaires ne sont pas documentés publiquement.',
-        items: [
-          { path: '/api/search', title: 'Recherche', text: 'Interroge le catalogue — artistes, albums, morceaux — à partir des index de recherche.' },
-          { path: '/api/trending', title: 'Tendances', text: 'Renvoie la sélection de tendances lorsqu’elle est disponible.' },
-          { path: '/api/stream', title: 'Diffusion', text: 'Diffuse le flux audio d’un morceau vers le lecteur.' },
-          { path: '/api/ytplay', title: 'Lecture externe', text: 'Point d’entrée de lecture pour les pistes issues d’une source vidéo externe.' },
-          { path: '/api/yt-resolve', title: 'Résolution', text: 'Résout une référence externe en ressource audio exploitable par le lecteur.' },
-          { path: '/api/download', title: 'Téléchargement', text: 'Fournit un morceau sous forme téléchargeable.' },
-          { path: '/api/lyrics', title: 'Paroles', text: 'Renvoie les paroles associées à un morceau.' },
-          { path: '/api/proxy', title: 'Proxy', text: 'Relaie des ressources distantes pour le client sans lui exposer d’adresse temporaire.' },
-        ],
-      },
-      {
-        type: 'list',
-        title: 'Règles du service',
-        items: [
-          'Périmètre strictement musical : aucune fonctionnalité d’IA.',
-          'Aucun repli silencieux sur les flux audio concernés : une erreur est renvoyée comme telle.',
-          'Aucun jeton ni URL temporaire transmis au client.',
-          'Un même contrat pour le web et le mobile.',
-        ],
-      },
-    ],
-
-    decisions: [
-      { title: 'Une API séparée du site', text: 'Sillon consomme l’API comme n’importe quel client. Le service peut évoluer, être surveillé et dimensionné indépendamment.' },
-      { title: 'Recentrer sur la musique', text: 'Les fonctionnalités d’IA ont été retirées pour que chaque route serve le cœur du produit et que le contrat reste lisible.' },
-      { title: 'Index de catalogue', text: 'La recherche s’appuie sur des index et des métadonnées en base plutôt que sur un parcours des ressources à chaque requête.' },
-      { title: 'Le proxy comme frontière', text: 'Les ressources distantes passent par le serveur : le client ne voit jamais d’adresse temporaire ni de jeton.' },
-    ],
-
-    challenges: [
-      { title: 'La fiabilité des flux', text: 'Diffuser de l’audio sans repli impose de détecter et de signaler précisément chaque échec.' },
-      { title: 'La cohérence des métadonnées', text: 'Une même œuvre doit être décrite de la même façon dans la recherche, les tendances et les fiches.' },
-      { title: 'La surface exposée', text: 'Chaque route publique est une porte d’entrée : paramètres validés, informations sensibles conservées côté serveur.' },
-    ],
-
-    contribution: [
-      'Conception du contrat de l’API et de ses routes.',
-      'Développement du service Node.js.',
-      'Modélisation des métadonnées et des index dans Supabase.',
-      'Gestion des flux, du proxy et des ressources sur Cloudflare R2.',
-    ],
-
-    gallery: [],
-    demos: [],
-  },
-
-  /* ================================================================
-   * 04 — BIZGAB
-   * ================================================================ */
-  {
-    slug: 'bizgab',
-    index: '04',
-    name: 'Bizgab',
-    kicker: 'Marketplace gabonaise — vendeurs et acheteurs',
-    categories: ['platforms'],
-    stack: [],
-    status: null,
-    year: null,
+    slug: 'kewaa',
+    name: 'Kewaa',
+    detail: true,
     featured: true,
-    size: 'm',
+    summary: 'Un outil de gestion de groupes WhatsApp, qui passe des commandes textuelles à une vraie interface web.',
+    categories: ['bots', 'web'],
+    stack: ['JavaScript', 'Node.js', 'Baileys', { name: '@itsliaaa/baileys', verify: true }, { name: 'FreeModel.in', verify: true }],
+    status: { label: 'Refonte en cours', tone: 'progress' },
     links: [],
-    cover: { motif: 'market' },
-    role: 'Conception produit et développement',
+    cover: 'signals',
+    role: 'Conception et développement',
 
     intro:
-      'Bizgab est une marketplace gabonaise qui met en relation des vendeurs et des acheteurs : les vendeurs publient leurs articles, les acheteurs découvrent les offres et prennent contact.',
-    summary:
-      'La plateforme s’organise autour des annonces : un article, des images, un prix, une catégorie et un vendeur identifiable. Bizgab est une plateforme de vente. Ce n’est pas un système de troc : chaque annonce propose un article à un prix.',
-
-    context:
-      'Dans un contexte local, une grande partie de la vente entre particuliers et petits commerçants passe par des canaux dispersés, où les offres se perdent, où les prix ne sont pas toujours indiqués et où il est difficile de savoir à qui l’on s’adresse.',
+      'Kewaa a commencé comme un bot WhatsApp qui automatisait la gestion d’un groupe, piloté par des commandes tapées dans la conversation. Je suis en train de le transformer en plateforme web : les réglages passent dans une interface, et des assistants commerciaux configurables viennent s’ajouter.',
     problem:
-      'Donner aux vendeurs un endroit clair pour présenter leurs articles, et aux acheteurs un moyen simple de parcourir les offres, comparer et contacter le bon vendeur.',
-    vision:
-      'Une vitrine locale, lisible et structurée : chaque offre a sa fiche, chaque vendeur son profil, chaque catégorie son espace.',
-
-    objectives: [
-      'Permettre aux vendeurs de publier des articles complets : images, prix, catégorie, description.',
-      'Organiser les annonces par catégories pour faciliter la découverte.',
-      'Donner à chaque vendeur un profil et des informations de contact.',
-      'Rendre la consultation des produits simple, y compris sur mobile.',
-    ],
+      'Gérer un groupe à la main demande de répéter les mêmes actions : accueillir, faire respecter les règles, répondre aux mêmes questions. Les commandes textuelles automatisaient une partie du travail, mais elles sont difficiles à retenir, faciles à mal taper, et on ne voit jamais l’ensemble des réglages.',
 
     features: [
-      { title: 'Publication d’articles', text: 'Le vendeur crée une annonce : titre, description, catégorie, prix et images.' },
-      { title: 'Annonces', text: 'Chaque article publié devient une annonce consultable par tous les acheteurs.' },
-      { title: 'Catégories', text: 'Les annonces sont rangées par catégories pour structurer la découverte.' },
-      { title: 'Fiches produits', text: 'Une page par article réunit les images, le prix, la description et le vendeur.' },
-      { title: 'Médias', text: 'Les images portent l’essentiel de la décision : elles sont au premier plan des fiches.' },
-      { title: 'Profils vendeurs', text: 'Chaque vendeur dispose d’un profil qui regroupe ses annonces et ses informations de contact.' },
-      { title: 'Contact', text: 'L’acheteur intéressé contacte directement le vendeur depuis la fiche ou le profil.' },
-      { title: 'Découverte', text: 'Parcours des offres par catégories et consultation des produits.' },
+      { title: 'Connexion WhatsApp', text: 'La connexion passe par Baileys. Son état est suivi : connecté, déconnecté, en erreur, en reconnexion.' },
+      { title: 'Règles et automatisations', text: 'Réponses, règles et paramètres du groupe se configurent au lieu d’être écrits en dur.' },
+      { title: 'Plugins', text: 'Chaque comportement est un plugin séparé, qu’on peut activer et maintenir indépendamment.' },
+      { title: 'Interface web', text: 'Les réglages qui passaient par des commandes sont regroupés dans une interface web.' },
+      { title: 'Assistants commerciaux', text: 'Des agents configurables (instructions, comportement, catégorie) qui répondent en dehors du groupe, réunis dans une marketplace.' },
+      { title: 'Connexion par e-mail', text: 'Le système de connexion par e-mail déjà en place est conservé dans la nouvelle version.' },
     ],
 
-    subsystems: [
-      { name: 'Espace vendeur', role: 'Publication', items: ['Profil', 'Création d’annonce', 'Images et prix'] },
-      { name: 'Catalogue', role: 'Découverte', items: ['Catégories', 'Liste des annonces', 'Fiches produits'] },
-      { name: 'Mise en relation', role: 'Contact', items: ['Informations de contact', 'Profil vendeur'] },
-    ],
-
-    architecture: {
+    built: {
       text:
-        'La plateforme repose sur trois entités : l’annonce, la catégorie et le vendeur. Les interfaces de publication et de consultation lisent et écrivent ces mêmes entités, ce qui garde la marketplace cohérente.',
-      layers: [
-        { name: 'Parcours', nodes: ['Vendeur', 'Acheteur'] },
-        { name: 'Interfaces', nodes: ['Publication', 'Catalogue', 'Fiche produit', 'Profil'] },
-        { name: 'Entités', nodes: ['Annonces', 'Catégories', 'Vendeurs', 'Médias'] },
-      ],
-    },
-
-    sections: [
-      {
-        type: 'journeys',
-        title: 'Deux parcours, une même annonce',
-        columns: [
-          { label: 'Vendeur', steps: ['Créer son profil', 'Publier un article', 'Renseigner catégorie, prix et images', 'Annonce visible dans le catalogue', 'Être contacté par un acheteur'] },
-          { label: 'Acheteur', steps: ['Découvrir les offres', 'Parcourir une catégorie', 'Consulter une fiche produit', 'Voir le profil du vendeur', 'Contacter le vendeur'] },
-        ],
-      },
-      {
-        type: 'scope',
-        title: 'Périmètre',
-        is: ['Une plateforme de vente : des articles proposés à un prix.', 'Une mise en relation entre vendeurs et acheteurs.', 'Un catalogue organisé par catégories.'],
-        isnot: ['Un système de troc.', 'Paiement intégré, livraison, commandes : hors du périmètre présenté ici.'],
-      },
-    ],
-
-    decisions: [
-      { title: 'L’annonce comme unité', text: 'Tout part de l’annonce : la publication la crée, le catalogue la liste, la fiche la détaille, le profil la regroupe.' },
-      { title: 'Le prix comme information centrale', text: 'Bizgab est une plateforme de vente : chaque annonce affiche un prix, ce qui la distingue clairement d’un échange.' },
-      { title: 'Les images d’abord', text: 'Sur une marketplace, l’image décide. Les fiches leur donnent la place principale.' },
-    ],
-
-    challenges: [
-      { title: 'La qualité des annonces', text: 'Une annonce incomplète nuit à tout le catalogue : catégorie, prix et images sont les informations attendues de chaque article.' },
-      { title: 'La confiance', text: 'L’acheteur doit savoir à qui il s’adresse : le profil vendeur rend visible l’auteur de chaque annonce.' },
-      { title: 'Le mobile', text: 'Listes, fiches et images doivent rester légères et lisibles sur un téléphone, là où une marketplace locale se parcourt au quotidien.' },
-    ],
-
-    contribution: [
-      'Conception du produit et des parcours vendeur et acheteur.',
-      'Structure des annonces, catégories et profils.',
-      'Développement de la plateforme.',
-    ],
-
-    gallery: [],
-    demos: [],
-  },
-
-  /* ================================================================
-   * 05 — LLAMABUZZ
-   * ================================================================ */
-  {
-    slug: 'llamabuzz',
-    index: '05',
-    // Brand spelling to confirm against the project's own resources (Llamabuzz / Llamabuz).
-    name: 'Llamabuzz',
-    kicker: 'Plateforme web — frontend, backend et administration',
-    categories: ['platforms', 'api'],
-    stack: ['Node.js', 'PM2', 'Google OAuth'],
-    status: null,
-    year: null,
-    featured: true,
-    size: 'm',
-    links: [],
-    cover: { motif: 'access' },
-    role: 'Architecture et développement full-stack',
-
-    intro:
-      'Llamabuzz est une plateforme web composée d’un frontend, d’un backend Node.js et d’outils d’administration, avec une authentification Google OAuth et une gestion des comptes et des autorisations.',
-    summary:
-      'L’étude de cas porte sur l’architecture : comment séparer les interfaces, le backend, les services, les intégrations et les données pour qu’une plateforme reste maintenable lorsqu’elle grandit.',
-
-    context:
-      'Une plateforme web qui gère des comptes doit répondre à trois questions en permanence : qui est l’utilisateur, ce qu’il a le droit de faire, et comment les actions de l’administration se distinguent de celles des utilisateurs.',
-    problem:
-      'Construire une base où l’authentification, les autorisations, les services externes et les données sont clairement séparés, afin que chaque partie puisse évoluer sans fragiliser les autres.',
-    vision:
-      'Une architecture en couches nettes : les interfaces affichent, le backend décide, les services exécutent, les intégrations sont isolées, les données sont protégées.',
-
-    objectives: [
-      'Authentifier les utilisateurs via Google OAuth.',
-      'Gérer les comptes et les autorisations côté serveur.',
-      'Fournir des outils d’administration distincts des interfaces utilisateur.',
-      'Isoler les intégrations de services externes.',
-      'Superviser les processus du backend avec PM2.',
-    ],
-
-    features: [
-      { title: 'Frontend', text: 'Les interfaces utilisateur, qui consomment les API du backend.' },
-      { title: 'Backend Node.js', text: 'Les API de la plateforme : comptes, autorisations, logique applicative.' },
-      { title: 'Authentification Google OAuth', text: 'Connexion déléguée à Google : la plateforme ne gère pas de mot de passe pour ce parcours.' },
-      { title: 'Gestion des comptes', text: 'Création et suivi des comptes rattachés à l’identité Google.' },
-      { title: 'Autorisations', text: 'Chaque action est vérifiée côté serveur en fonction des droits du compte.' },
-      { title: 'Outils d’administration', text: 'Des interfaces dédiées à l’administration de la plateforme.' },
-      { title: 'Rôles utilisateur et administrateur', text: 'Deux niveaux de droits distincts, appliqués par le backend.', verify: true },
-      { title: 'Mobile Money & retraits', text: 'Fonctionnalités de retrait via Mobile Money.', verify: true },
-    ],
-
-    subsystems: [
-      { name: 'Interfaces', role: 'Frontend', items: ['Espace utilisateur', 'Outils d’administration'] },
-      { name: 'Backend', role: 'Node.js · PM2', items: ['API', 'Sessions', 'Autorisations'] },
-      { name: 'Services', role: 'Logique', items: ['Comptes', 'Opérations de la plateforme'] },
-      { name: 'Intégrations', role: 'Externes', items: ['Google OAuth', 'Services tiers'] },
-      { name: 'Données', role: 'Persistance', items: ['Comptes', 'Données applicatives'] },
-    ],
-
-    architecture: {
-      text:
-        'Le frontend ne contient aucune règle d’accès : il demande, le backend décide. Les intégrations externes, à commencer par Google OAuth, sont encapsulées dans des services dédiés. PM2 supervise les processus du backend.',
-      layers: [
-        { name: 'Interfaces', nodes: ['Frontend', 'Administration'] },
-        { name: 'Backend', nodes: ['API Node.js', 'Autorisations', 'PM2'] },
-        { name: 'Services', nodes: ['Comptes', 'Logique métier'] },
-        { name: 'Intégrations & données', nodes: ['Google OAuth', 'Services externes', 'Données'] },
-      ],
-    },
-
-    sections: [
-      {
-        type: 'flow',
-        title: 'Parcours d’authentification',
-        intro: 'La connexion est déléguée ; les autorisations restent entièrement côté serveur.',
-        steps: [
-          { label: 'Utilisateur', text: 'Demande de connexion depuis le frontend.' },
-          { label: 'Google OAuth', text: 'Authentification auprès de Google.' },
-          { label: 'Backend', text: 'Vérification et rattachement au compte.' },
-          { label: 'Autorisations', text: 'Les droits du compte déterminent les actions possibles.' },
-          { label: 'Interface', text: 'Le frontend affiche ce que le compte peut faire.' },
-        ],
-      },
-      {
-        type: 'list',
-        title: 'Principes de séparation',
-        items: [
-          'Les interfaces n’embarquent aucune règle d’accès.',
-          'Le backend est seul juge des autorisations.',
-          'Chaque intégration externe est isolée dans un service.',
-          'Les outils d’administration sont distincts des interfaces utilisateur.',
-          { text: 'Les rôles utilisateur et administrateur sont appliqués côté serveur.', verify: true },
-        ],
-      },
-    ],
-
-    decisions: [
-      { title: 'Déléguer l’authentification', text: 'Google OAuth évite de stocker des mots de passe et s’appuie sur une identité déjà vérifiée.' },
-      { title: 'Le serveur comme seule autorité', text: 'Aucune vérification de droits n’est confiée au navigateur : le backend contrôle chaque action.' },
-      { title: 'PM2 pour les processus', text: 'Le backend est supervisé et relancé automatiquement, avec des journaux de processus centralisés.' },
-      { title: 'Des intégrations encapsulées', text: 'Remplacer ou ajouter un service externe ne touche ni les interfaces ni la logique métier.' },
-    ],
-
-    challenges: [
-      { title: 'Les frontières', text: 'Garder des couches réellement séparées à mesure que les fonctionnalités s’ajoutent.' },
-      { title: 'Les droits', text: 'Faire en sorte qu’aucun chemin ne contourne le contrôle des autorisations.' },
-      { title: 'Les dépendances externes', text: 'Un service tiers peut être lent ou indisponible : son échec doit rester circonscrit.' },
-    ],
-
-    contribution: [
-      'Architecture frontend / backend / services / intégrations / données.',
-      'Développement du backend Node.js et de ses API.',
-      'Intégration de Google OAuth et gestion des comptes.',
-      'Outils d’administration.',
-    ],
-
-    gallery: [],
-    demos: [],
-  },
-
-  /* ================================================================
-   * 06 — KEWA
-   * ================================================================ */
-  {
-    slug: 'kewa',
-    index: '06',
-    name: 'KEWA',
-    kicker: 'De l’automatisation WhatsApp à une plateforme de groupes et d’assistants commerciaux',
-    categories: ['platforms', 'api'],
-    stack: ['Node.js', 'Baileys', { name: '@itsliaaa/baileys', verify: true }, { name: 'FreeModel.in', verify: true }],
-    status: { label: 'Refonte en cours', tone: 'redesign' },
-    year: null,
-    featured: true,
-    size: 'l',
-    links: [],
-    cover: { motif: 'signals' },
-    role: 'Conception, architecture, développement',
-
-    intro:
-      'KEWA est né comme un outil de gestion et d’automatisation WhatsApp, piloté par commandes textuelles. Il a évolué vers une plateforme web de gestion de groupes et une marketplace d’assistants commerciaux.',
-    summary:
-      'Le projet relie une connexion WhatsApp, un moteur d’événements extensible par plugins et une interface web qui centralise désormais les paramètres et les opérations. Autour, des agents configurables jouent le rôle d’assistants commerciaux, présentés dans une marketplace.',
-
-    context:
-      'Administrer un groupe WhatsApp à la main, c’est accueillir les membres, faire respecter les règles, répondre aux mêmes questions et suivre ce qui se passe — souvent à plusieurs, rarement de façon cohérente. Les premières automatisations passaient par des commandes tapées dans la conversation.',
-    problem:
-      'Les commandes textuelles atteignent vite leurs limites : peu découvrables, faciles à mal saisir, impossibles à visualiser dans leur ensemble. Il fallait déplacer la configuration vers une interface claire, sans perdre la réactivité du traitement en temps réel.',
-    vision:
-      'Une plateforme où la gestion d’un groupe se fait depuis une interface web, où les automatisations sont des règles lisibles, et où des assistants commerciaux configurables prennent le relais à l’extérieur du groupe.',
-
-    objectives: [
-      'Traiter en temps réel les événements et messages WhatsApp.',
-      'Rendre les automatisations configurables : règles, réponses, paramètres.',
-      'Déplacer les anciennes commandes textuelles vers une interface web complète.',
-      'Proposer des agents commerciaux configurables, réunis dans une marketplace.',
-      'Préserver le système de connexion par e-mail existant.',
-      'Protéger les performances et la base de données face au volume d’événements.',
-    ],
-
-    features: [
-      { title: 'Connexion WhatsApp', text: 'Connexion via Baileys, avec suivi des états : connecté, déconnecté, en erreur, en reconnexion.' },
-      { title: 'Événements & messages', text: 'Réception des événements WhatsApp et des messages, puis traitement par le moteur de règles et les plugins.' },
-      { title: 'Gestion des membres', text: 'Opérations sur les membres d’un groupe pilotées par les règles et les paramètres.' },
-      { title: 'Automatisations', text: 'Règles, réponses et paramètres configurables plutôt que codés en dur.' },
-      { title: 'Plugins', text: 'Les comportements sont découpés en plugins, activables et maintenables séparément.' },
-      { title: 'Interface web', text: 'Les paramètres et opérations autrefois accessibles par commandes sont centralisés dans une interface web.' },
-      { title: 'Assistants commerciaux', text: 'Un assistant commercial externe au groupe, porté par des agents configurables.' },
-      { title: 'Marketplace d’agents', text: 'Les agents — instructions, comportements, catégories — sont présentés dans une marketplace.' },
-      { title: 'Connexion par e-mail', text: 'Le système de connexion par e-mail existant est conservé dans la nouvelle plateforme.' },
-      { title: 'Journaux', text: 'Journaux applicatifs pour suivre connexions, erreurs et traitements.' },
-    ],
-
-    subsystems: [
-      { name: 'Connexion', role: 'WhatsApp · Baileys', items: ['Session', 'États de connexion', 'Reconnexion'] },
-      { name: 'Moteur', role: 'Node.js', items: ['Réception des événements', 'Traitement des messages', 'Plugins'] },
-      { name: 'Automatisations', role: 'Règles', items: ['Règles', 'Réponses', 'Paramètres', 'Gestion des membres'] },
-      { name: 'Agents', role: 'Assistants commerciaux', items: ['Instructions', 'Comportements', 'Catégories', 'Marketplace'] },
-      { name: 'Plateforme web', role: 'Frontend & backend', items: ['Paramètres', 'Opérations', 'Connexion par e-mail', 'Journaux'] },
-    ],
-
-    architecture: {
-      text:
-        'La connexion WhatsApp produit des événements ; le moteur les reçoit, les fait passer par les règles et les plugins, puis déclenche des actions. L’interface web ne traite pas les messages : elle écrit la configuration que le moteur applique.',
-      layers: [
-        { name: 'Interface web', nodes: ['Paramètres', 'Opérations', 'Marketplace'] },
-        { name: 'Backend', nodes: ['API Node.js', 'Connexion e-mail', 'Journaux'] },
-        { name: 'Moteur', nodes: ['Événements', 'Règles', 'Plugins', 'Agents'] },
-        { name: 'Connexion', nodes: ['Baileys', 'WhatsApp'] },
+        'Le cœur est un programme Node.js. La connexion WhatsApp produit des événements (un message, un membre qui arrive ou qui part). Le moteur les fait passer par les règles du groupe, puis par le plugin concerné, qui déclenche une action. L’interface web ne traite aucun message : elle enregistre une configuration, et le moteur l’applique.',
+      parts: [
+        { name: 'Connexion', text: 'Session WhatsApp via Baileys, reconnexion.' },
+        { name: 'Moteur', text: 'Événements, règles, plugins, journaux.' },
+        { name: 'Plateforme web', text: 'Réglages, opérations, marketplace d’agents.' },
       ],
     },
 
@@ -729,95 +137,278 @@ export const projects = [
       {
         type: 'flow',
         title: 'Du message à l’action',
-        intro: 'Chaque événement suit le même chemin, quel que soit le plugin qui finit par le traiter.',
         steps: [
-          { label: 'Événement', text: 'WhatsApp émet un événement : message, arrivée ou départ d’un membre.' },
-          { label: 'Réception', text: 'La connexion Baileys le transmet au moteur.' },
-          { label: 'Règles', text: 'Les paramètres du groupe déterminent ce qui doit se passer.' },
-          { label: 'Plugins', text: 'Le plugin concerné exécute le traitement.' },
-          { label: 'Action', text: 'Réponse, opération sur un membre, ou rien.' },
-          { label: 'Journal', text: 'Le traitement est consigné dans les journaux applicatifs.' },
-        ],
-      },
-      {
-        type: 'states',
-        title: 'États de connexion',
-        intro: 'Une session WhatsApp n’est jamais garantie. Chaque état est visible et la reconnexion fait partie du fonctionnement normal.',
-        items: [
-          { label: 'Connecté', text: 'La session reçoit et traite les événements.', tone: 'ok' },
-          { label: 'Déconnecté', text: 'La session est interrompue ; l’état est affiché dans l’interface.', tone: 'neutral' },
-          { label: 'Erreur', text: 'L’erreur est consignée dans les journaux avec son contexte.', tone: 'warn' },
-          { label: 'Reconnexion', text: 'La plateforme tente de rétablir la session.', tone: 'neutral' },
+          { label: 'Événement', text: 'WhatsApp signale un message, une arrivée ou un départ.' },
+          { label: 'Règles', text: 'Les paramètres du groupe disent ce qui doit se passer.' },
+          { label: 'Plugin', text: 'Le plugin concerné fait le traitement.' },
+          { label: 'Action', text: 'Une réponse, une opération sur un membre, ou rien.' },
         ],
       },
       {
         type: 'board',
-        title: 'Existant, refonte, pistes',
-        intro: 'Le projet est en mouvement. Ce qui fonctionne, ce qui est en cours de refonte et ce qui reste à l’étude sont présentés séparément.',
+        title: 'Où en est le projet',
         columns: [
           {
-            label: 'Existant',
-            tone: 'ok',
-            items: ['Connexion WhatsApp via Baileys', 'Réception et traitement des événements', 'Gestion des membres', 'Automatisations, règles et réponses', 'Architecture par plugins', 'Connexion par e-mail', 'Journaux applicatifs'],
+            label: 'Fonctionne aujourd’hui',
+            items: ['Connexion WhatsApp via Baileys', 'Traitement des événements', 'Gestion des membres', 'Règles et réponses automatiques', 'Plugins', 'Connexion par e-mail', 'Journaux'],
           },
           {
-            label: 'Refonte en cours',
-            tone: 'progress',
-            items: ['Remplacement des commandes textuelles par l’interface web', 'Agents commerciaux configurables', 'Marketplace d’assistants'],
+            label: 'En cours de refonte',
+            items: ['Interface web à la place des commandes', 'Agents commerciaux configurables', 'Marketplace d’assistants'],
           },
-          {
-            label: 'Envisagé',
-            tone: 'idea',
-            items: [],
-            empty: 'Les pistes à l’étude seront publiées ici lorsqu’elles seront arrêtées.',
-          },
-        ],
-      },
-      {
-        type: 'split',
-        title: 'Les agents commerciaux',
-        intro: 'L’assistant commercial n’intervient pas dans le groupe : il opère à l’extérieur, auprès des personnes qui le sollicitent.',
-        columns: [
-          { label: 'Configuration', text: 'Chaque agent est défini par ses instructions, son comportement et sa catégorie. Leurs noms portent une identité gabonaise.' },
-          { label: 'Marketplace', text: 'Les agents sont présentés dans une marketplace, classés par catégories, pour que chacun trouve l’assistant adapté à son activité.' },
-        ],
-      },
-      {
-        type: 'list',
-        title: 'Performance et protection des données',
-        intro: 'Les événements WhatsApp arrivent par rafales. Ce volume ne doit pas se traduire directement en charge pour la base.',
-        items: [
-          'Limitation des requêtes entrantes.',
-          'Protection de la base de données face aux pics d’événements.',
-          'Traitements découpés en plugins pour isoler les coûts.',
-          { text: 'Dépendance @itsliaaa/baileys pour la connexion WhatsApp.', verify: true },
-          { text: 'Intégration FreeModel.in pour les agents.', verify: true },
         ],
       },
     ],
 
     decisions: [
-      { title: 'De la commande à l’interface', text: 'Les commandes textuelles sont remplacées par une interface web qui rend chaque paramètre visible, modifiable et vérifiable.' },
-      { title: 'Un moteur par plugins', text: 'Chaque comportement vit dans son plugin : en ajouter un ne demande pas de modifier le cœur.' },
-      { title: 'L’interface écrit, le moteur applique', text: 'L’interface web ne traite aucun message. Elle produit une configuration que le moteur lit, ce qui garde le temps réel indépendant de l’interface.' },
-      { title: 'Conserver la connexion par e-mail', text: 'La refonte ne casse pas l’accès existant : le système de connexion par e-mail est préservé.' },
+      { title: 'L’interface écrit, le moteur applique', text: 'Séparer la configuration du traitement garde le temps réel indépendant de l’interface web.' },
+      { title: 'Des plugins plutôt qu’un bloc', text: 'Ajouter un comportement ne demande pas de toucher au cœur du programme.' },
+      { title: 'Ne rien casser pendant la refonte', text: 'Les groupes déjà configurés gardent leurs automatisations, et la connexion par e-mail reste en place.' },
     ],
 
     challenges: [
-      { title: 'La stabilité de la session', text: 'Déconnexions, erreurs et reconnexions font partie du quotidien : elles doivent être gérées, visibles et journalisées.' },
-      { title: 'Les rafales d’événements', text: 'Un groupe actif produit beaucoup de messages : limiter les requêtes et protéger la base est indispensable.' },
-      { title: 'Migrer sans interrompre', text: 'Déplacer les commandes vers l’interface web sans priver les groupes existants de leurs automatisations.' },
-    ],
-
-    contribution: [
-      'Conception du produit et de son évolution vers le web.',
-      'Moteur d’événements et architecture par plugins.',
-      'Interface web de gestion et marketplace d’agents.',
-      'Gestion des connexions, des erreurs et des journaux.',
+      { title: 'Une session instable par nature', text: 'Déconnexions et reconnexions arrivent régulièrement. Elles doivent être gérées et visibles.' },
+      { title: 'Les rafales de messages', text: 'Un groupe actif envoie beaucoup d’événements d’un coup. Je limite les requêtes pour protéger la base de données.' },
     ],
 
     gallery: [],
-    demos: [],
+  },
+
+  /* ================================================================
+   * BOTHUB
+   * ================================================================ */
+  {
+    slug: 'bothub',
+    name: 'Bothub',
+    detail: true,
+    featured: true,
+    summary: 'Mon panneau personnel pour déployer et surveiller mes projets : sites, bots, API.',
+    categories: ['tools', 'web'],
+    stack: ['JavaScript', 'Node.js', 'Docker', 'Nginx', 'PM2', 'Supabase'],
+    status: { label: 'Usage personnel', tone: 'neutral' },
+    links: [],
+    cover: 'containers',
+    role: 'Conception, développement, exploitation',
+
+    intro:
+      'Bothub est l’outil que j’utilise pour faire tourner mes propres projets. Depuis un seul panneau web, je crée un projet (site, bot WhatsApp ou Telegram, API, application), je le déploie, je le redémarre, je l’arrête et je lis ses journaux. Ce n’est pas un service commercial : c’est mon outil de travail.',
+    problem:
+      'Plus j’avais de projets, plus chacun se lançait d’une façon différente. Un bot, une API et un site n’ont pas les mêmes besoins en ports, en domaines ou en stockage. Chaque déploiement devenait une suite de commandes à retrouver, et chaque panne une recherche dans des fichiers de journaux.',
+
+    features: [
+      { title: 'Tableau de bord', text: 'L’état de chaque projet en un coup d’œil : ce qui tourne, ce qui est arrêté, ce qui pose problème.' },
+      { title: 'Création de projet', text: 'On choisit le type de projet et son environnement, puis on renseigne sa configuration.' },
+      { title: 'Déployer, redémarrer, arrêter', text: 'Les opérations courantes se font en un clic, avec un retour d’état lisible au lieu d’une sortie de terminal.' },
+      { title: 'Journaux', text: 'Les journaux de chaque projet se lisent depuis sa fiche, sans se connecter au serveur.' },
+      { title: 'Domaines et ports', text: 'Le panneau attribue les ports et rattache les domaines. Aucun projet ne s’expose tout seul.' },
+      { title: 'Données conservées', text: 'Chaque projet a son propre espace de stockage, qui survit aux redémarrages.' },
+    ],
+
+    built: {
+      text:
+        'Chaque projet tourne dans son propre conteneur Docker, isolé des autres. Une API Node.js reçoit les demandes du panneau, les vérifie, enregistre l’état dans Supabase et pilote Docker. Nginx sert de porte d’entrée unique vers l’extérieur. PM2 surveille les services du panneau lui-même, séparément des projets qu’il héberge.',
+      parts: [
+        { name: 'Panneau web', text: 'Tableau de bord, fiches, journaux.' },
+        { name: 'API', text: 'Validation, suivi des états, pilotage des conteneurs.' },
+        { name: 'Conteneurs', text: 'Un par projet, ressources limitées.' },
+        { name: 'Nginx', text: 'Domaines et redirection vers les ports attribués.' },
+      ],
+    },
+
+    sections: [
+      {
+        type: 'list',
+        title: 'Règles d’isolation',
+        items: [
+          'Un conteneur par projet.',
+          'Des réseaux internes : un projet ne peut pas atteindre les autres.',
+          'Des limites de ressources pour chaque conteneur.',
+          'Aucune commande système exposée dans l’interface.',
+          'Les journaux des projets et ceux du panneau sont séparés.',
+        ],
+      },
+    ],
+
+    decisions: [
+      { title: 'Isoler par défaut', text: 'Un projet qui plante ne doit pas entraîner les autres. Chaque conteneur a son réseau, ses limites et son stockage.' },
+      { title: 'Montrer des actions, pas des commandes', text: 'L’interface propose « déployer », « redémarrer », « arrêter ». Le détail technique reste dans l’API.' },
+      { title: 'Une base comme référence', text: 'L’état des projets est enregistré dans Supabase. Le panneau lit cet état au lieu d’interroger le système à chaque affichage.' },
+    ],
+
+    challenges: [
+      { title: 'Des projets très différents', text: 'Le modèle de projet doit couvrir un bot comme un site, sans devenir trop vague pour être utile.' },
+      { title: 'Isoler sans compliquer', text: 'Réseaux, limites et stockage s’appliquent automatiquement, pour que créer un projet reste simple.' },
+    ],
+
+    gallery: [],
+  },
+
+  /* ================================================================
+   * BIZGAB
+   * ================================================================ */
+  {
+    slug: 'bizgab',
+    name: 'Bizgab',
+    detail: true,
+    featured: true,
+    summary: 'Une marketplace gabonaise où des vendeurs publient leurs articles et où les acheteurs les contactent.',
+    categories: ['web'],
+    stack: [],
+    status: null,
+    links: [],
+    cover: 'market',
+    role: 'Conception et développement',
+
+    intro:
+      'Bizgab est une marketplace pour le Gabon. Les vendeurs publient leurs articles avec des photos, un prix et une catégorie. Les acheteurs parcourent les offres et contactent directement le vendeur.',
+    problem:
+      'Au niveau local, beaucoup de ventes passent par des canaux dispersés : les offres se perdent, les prix ne sont pas toujours indiqués, et on ne sait pas toujours à qui on parle. Je voulais un endroit clair pour publier et pour chercher.',
+
+    features: [
+      { title: 'Publication d’annonces', text: 'Un titre, une description, une catégorie, un prix et des photos.' },
+      { title: 'Catégories', text: 'Les annonces sont rangées par catégorie pour faciliter la recherche.' },
+      { title: 'Fiches produits', text: 'Une page par article, avec les photos en premier, le prix et le vendeur.' },
+      { title: 'Profils vendeurs', text: 'Chaque vendeur a un profil qui regroupe ses annonces et ses informations de contact.' },
+    ],
+
+    built: {
+      text:
+        'Tout tourne autour de trois éléments : l’annonce, la catégorie et le vendeur. La publication crée des annonces, le catalogue les liste, la fiche les détaille et le profil les regroupe. Les deux côtés du site lisent et écrivent les mêmes données, ce qui garde l’ensemble cohérent.',
+      parts: [
+        { name: 'Espace vendeur', text: 'Profil, création d’annonces.' },
+        { name: 'Catalogue', text: 'Catégories, listes, fiches.' },
+        { name: 'Mise en relation', text: 'Contact direct avec le vendeur.' },
+      ],
+    },
+
+    sections: [
+      {
+        type: 'journeys',
+        title: 'Deux parcours',
+        columns: [
+          { label: 'Vendeur', steps: ['Créer son profil', 'Publier un article', 'Ajouter catégorie, prix et photos', 'Être contacté'] },
+          { label: 'Acheteur', steps: ['Parcourir les offres', 'Ouvrir une fiche', 'Voir le profil du vendeur', 'Le contacter'] },
+        ],
+      },
+      {
+        type: 'scope',
+        title: 'Ce que Bizgab est, et ce qu’il n’est pas',
+        is: ['Une plateforme de vente : chaque article a un prix.', 'Une mise en relation entre vendeurs et acheteurs.'],
+        isnot: ['Un système de troc.', 'Un service de paiement, de commande ou de livraison.'],
+      },
+    ],
+
+    decisions: [
+      { title: 'L’annonce au centre', text: 'Chaque écran part de l’annonce : on la crée, on la liste, on la détaille.' },
+      { title: 'Les photos d’abord', text: 'Sur une marketplace, c’est l’image qui fait cliquer. Les fiches lui donnent la place principale.' },
+      { title: 'Un prix toujours affiché', text: 'C’est ce qui distingue clairement une vente d’un échange.' },
+    ],
+
+    challenges: [
+      { title: 'Des annonces complètes', text: 'Une annonce sans prix ou sans photo dessert tout le catalogue.' },
+      { title: 'La confiance', text: 'L’acheteur doit savoir à qui il s’adresse : le profil du vendeur est visible depuis chaque annonce.' },
+      { title: 'Le téléphone', text: 'Le site se consulte surtout sur mobile : listes et photos doivent rester légères.' },
+    ],
+
+    gallery: [],
+  },
+
+  /* ================================================================
+   * LLAMABUZZ
+   * ================================================================ */
+  {
+    slug: 'llamabuzz',
+    // Spelling to confirm against the project's own resources (Llamabuzz / Llamabuz).
+    name: 'Llamabuzz',
+    detail: true,
+    featured: false,
+    summary: 'Une plateforme web avec connexion Google, gestion des comptes et outils d’administration.',
+    categories: ['web'],
+    stack: ['JavaScript', 'Node.js', 'PM2', 'Google OAuth'],
+    status: null,
+    links: [],
+    cover: 'access',
+    role: 'Architecture et développement',
+
+    intro:
+      'Llamabuzz est une plateforme web composée d’une interface, d’un backend Node.js et d’outils d’administration. La connexion se fait avec un compte Google, et chaque action est contrôlée par le serveur.',
+    problem:
+      'Une plateforme qui gère des comptes doit toujours savoir qui est l’utilisateur, ce qu’il a le droit de faire, et séparer ce que fait l’administration de ce que font les utilisateurs. Je voulais que ces règles soient faciles à suivre, même quand le projet grandit.',
+
+    features: [
+      { title: 'Connexion avec Google', text: 'L’identification passe par Google OAuth : la plateforme ne stocke pas de mot de passe pour ce parcours.' },
+      { title: 'Comptes et droits', text: 'Chaque compte a des droits, vérifiés par le serveur à chaque action.' },
+      { title: 'Administration', text: 'Des outils réservés à l’administration, séparés de l’espace utilisateur.' },
+      { title: 'Rôles utilisateur et administrateur', text: 'Deux niveaux de droits distincts, appliqués par le backend.', verify: true },
+      { title: 'Mobile Money et retraits', text: 'Des retraits via Mobile Money.', verify: true },
+    ],
+
+    built: {
+      text:
+        'L’interface ne contient aucune règle d’accès : elle demande, le serveur décide. Les services externes, à commencer par Google OAuth, sont isolés dans des modules dédiés, pour pouvoir les remplacer sans toucher au reste. PM2 surveille et relance le backend.',
+      parts: [
+        { name: 'Interface', text: 'Espace utilisateur et administration.' },
+        { name: 'Backend', text: 'API Node.js, sessions, droits.' },
+        { name: 'Intégrations', text: 'Google OAuth et services externes.' },
+      ],
+    },
+
+    sections: [
+      {
+        type: 'flow',
+        title: 'La connexion',
+        steps: [
+          { label: 'Demande', text: 'L’utilisateur clique sur « Se connecter ».' },
+          { label: 'Google', text: 'Il s’identifie auprès de Google.' },
+          { label: 'Serveur', text: 'Le backend vérifie et retrouve le compte.' },
+          { label: 'Droits', text: 'L’interface affiche ce que le compte peut faire.' },
+        ],
+      },
+    ],
+
+    decisions: [
+      { title: 'Déléguer l’identification', text: 'Passer par Google évite de stocker des mots de passe.' },
+      { title: 'Le serveur décide', text: 'Aucun contrôle de droits n’est confié au navigateur.' },
+      { title: 'Des intégrations séparées', text: 'Changer de service externe ne touche ni l’interface ni la logique de la plateforme.' },
+    ],
+
+    challenges: [
+      { title: 'Garder des frontières nettes', text: 'Les couches doivent rester séparées à mesure que des fonctions s’ajoutent.' },
+      { title: 'Aucun contournement', text: 'Aucun chemin ne doit permettre d’éviter le contrôle des droits.' },
+    ],
+
+    gallery: [],
+  },
+
+  /* ================================================================
+   * Projects without a detail page
+   * ================================================================ */
+  {
+    slug: 'bots',
+    name: 'Bots WhatsApp et Telegram',
+    detail: false,
+    summary:
+      'J’ai écrit plusieurs bots WhatsApp avec la bibliothèque Baileys, ainsi que des bots Telegram. Kewaa est le plus abouti d’entre eux.',
+    categories: ['bots'],
+    stack: ['Baileys'],
+    related: 'kewaa',
+  },
+  {
+    slug: 'iptv',
+    name: 'IPTV',
+    detail: false,
+    summary: 'Un projet autour de la lecture de chaînes de télévision diffusées par Internet.',
+    categories: ['other'],
+    stack: [],
+  },
+  {
+    slug: 'logiciels',
+    name: 'Projets logiciels',
+    detail: false,
+    summary: 'Différents programmes et outils en dehors du web, dans les langages que j’utilise : C, C++, Python et JavaScript.',
+    categories: ['tools', 'other'],
+    stack: [],
+    link: 'github',
   },
 ];
 
@@ -827,8 +418,10 @@ export function isVisible(item, revealUnverified = false) {
   return true;
 }
 
+export const caseStudies = projects.filter((p) => p.detail);
+
 export function getProject(slug) {
-  return projects.find((p) => p.slug === slug) || null;
+  return caseStudies.find((p) => p.slug === slug) || null;
 }
 
 export default projects;

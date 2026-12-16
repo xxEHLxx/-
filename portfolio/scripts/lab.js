@@ -1,10 +1,11 @@
 /**
- * lab.js — four real, self-contained experiments.
- *   E-01 variable type · E-02 generative covers · E-03 signal field · E-04 text decode
- * Every animated piece can be paused and honours reduced motion.
+ * lab.js — three small, self-contained experiments.
+ *   1. variable type · 2. generated illustrations · 3. dot field
+ * Nothing loops forever: the field stops as soon as it is at rest,
+ * and every animation honours reduced motion.
  */
-import { projects } from '../data/projects.js';
-import { renderCover } from './covers.js';
+import { caseStudies } from '../data/projects.js';
+import { renderCover, surfaces } from './covers.js';
 import { $, $$, env, esc, clamp, copyText } from './utilities.js';
 import { toast, announce } from './accessibility.js';
 
@@ -12,31 +13,28 @@ export async function init() {
   initType();
   initCovers();
   initField();
-  initScramble();
 }
 
-/* E-01 — Variable type ------------------------------------------------------------ */
+/* 1 — Variable type ---------------------------------------------------------- */
 function initType() {
   const specimen = $('[data-type-specimen]');
   if (!specimen) return;
   const inputs = $$('[data-axis]');
   const css = $('[data-type-css]');
-  const sweep = $('[data-type-sweep]');
-  const state = { wdth: 100, wght: 700 };
+  const state = { wght: 600, wdth: 100 };
 
   const apply = () => {
-    specimen.style.fontVariationSettings = `'wdth' ${state.wdth}, 'wght' ${state.wght}`;
+    specimen.style.fontWeight = state.wght;
+    specimen.style.fontStretch = `${state.wdth}%`;
     inputs.forEach((input) => {
-      input.value = state[input.dataset.axis];
       const out = $(`[data-out="${input.dataset.axis}"]`);
-      if (out) out.textContent = Math.round(state[input.dataset.axis]);
+      if (out) out.textContent = state[input.dataset.axis];
     });
-    if (css) css.textContent = `font-variation-settings: 'wdth' ${Math.round(state.wdth)}, 'wght' ${Math.round(state.wght)};`;
+    css.textContent = `font-weight: ${state.wght}; font-stretch: ${state.wdth}%;`;
   };
 
   inputs.forEach((input) =>
     input.addEventListener('input', () => {
-      stopSweep();
       state[input.dataset.axis] = Number(input.value);
       apply();
     })
@@ -47,66 +45,31 @@ function initType() {
     if (e.key === 'Enter') e.preventDefault();
   });
   specimen.addEventListener('input', () => {
-    if (specimen.textContent.length > 24) specimen.textContent = specimen.textContent.slice(0, 24);
+    if (specimen.textContent.length > 32) specimen.textContent = specimen.textContent.slice(0, 32);
   });
   specimen.addEventListener('blur', () => {
-    if (!specimen.textContent.trim()) specimen.textContent = 'SYSTÈMES';
+    if (!specimen.textContent.trim()) specimen.textContent = 'Bonjour, Lionel';
   });
 
   $('[data-type-copy]')?.addEventListener('click', async () => {
     const ok = await copyText(css.textContent);
-    toast(ok ? 'Déclaration CSS copiée.' : 'Copie impossible.', { tone: ok ? 'info' : 'error' });
-  });
-
-  let raf = 0;
-  const stopSweep = () => {
-    cancelAnimationFrame(raf);
-    raf = 0;
-    sweep?.setAttribute('aria-pressed', 'false');
-  };
-  sweep?.addEventListener('click', () => {
-    if (raf) return stopSweep();
-    if (env.reducedMotion) {
-      state.wdth = 62 + Math.round(Math.random() * 63);
-      state.wght = 100 + Math.round(Math.random() * 800);
-      apply();
-      return;
-    }
-    sweep.setAttribute('aria-pressed', 'true');
-    const t0 = performance.now();
-    const loop = (t) => {
-      const k = (t - t0) / 1000;
-      state.wdth = 93.5 + Math.sin(k * 0.9) * 31.5;
-      state.wght = 500 + Math.sin(k * 1.3 + 1) * 400;
-      apply();
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
+    toast(ok ? 'CSS copié.' : 'Copie impossible.', { tone: ok ? 'info' : 'error' });
   });
 
   apply();
 }
 
-/* E-02 — Generative covers ---------------------------------------------------- */
+/* 2 — Generated illustrations --------------------------------------------------- */
 function initCovers() {
   const canvas = $('[data-cover-canvas]');
   if (!canvas) return;
-  const surfaces = [
-    { id: 'dark', label: 'Anthracite' },
-    { id: 'ink', label: 'Encre' },
-    { id: 'paper', label: 'Papier' },
-    { id: 'signal', label: 'Signal' },
-  ];
-  const sources = projects.map((p) => ({ motif: p.cover.motif, name: p.name, index: p.index }));
-  const state = { source: 0, surface: 'dark', seed: 0 };
+  const sources = caseStudies.map((p) => ({ motif: p.cover, name: p.name, slug: p.slug }));
+  const state = { source: 0, surface: 'paper', seed: 0 };
 
   const radios = (name, items, checked) =>
     items
       .map(
-        (item, i) => `<label class="chip">
-          <input type="radio" name="${name}" value="${i}" ${i === checked ? 'checked' : ''}>
-          <span>${esc(item.label || item.name)}</span>
-        </label>`
+        (item, i) => `<label class="chip"><input type="radio" name="${name}" value="${i}" ${i === checked ? 'checked' : ''}><span>${esc(item.label || item.name)}</span></label>`
       )
       .join('');
 
@@ -115,20 +78,19 @@ function initCovers() {
 
   const render = () => {
     const src = sources[state.source];
+    const surfaceLabel = surfaces.find((s) => s.id === state.surface).label.toLowerCase();
     canvas.innerHTML = renderCover(src.motif, {
-      variant: state.seed,
+      seed: state.seed ? `${src.slug}:${state.seed}` : src.slug,
       surface: state.surface,
-      label: src.name,
-      index: src.index,
       width: 1200,
       height: 750,
-      title: `Composition générative « ${src.motif} », graine ${state.seed}`,
+      title: `Illustration générée pour ${src.name}, variante ${state.seed}`,
     });
     $('[data-cover-seed]').textContent = state.seed;
-    $('[data-cover-caption]').textContent = `Motif « ${src.motif} » — ${src.name} · surface ${surfaces.find((s) => s.id === state.surface).label.toLowerCase()} · graine ${state.seed}`;
+    $('[data-cover-caption]').textContent = `${src.name} · ${surfaceLabel} · variante ${state.seed}`;
   };
 
-  document.addEventListener('change', (e) => {
+  canvas.closest('.bench').addEventListener('change', (e) => {
     if (e.target.name === 'cover-motif') state.source = Number(e.target.value);
     else if (e.target.name === 'cover-surface') state.surface = surfaces[Number(e.target.value)].id;
     else return;
@@ -138,6 +100,7 @@ function initCovers() {
     b.addEventListener('click', () => {
       state.seed = clamp(state.seed + Number(b.dataset.coverStep), 0, 999);
       render();
+      announce(`Variante ${state.seed}`);
     })
   );
   $('[data-cover-download]')?.addEventListener('click', () => {
@@ -146,7 +109,7 @@ function initCovers() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wl-${src.motif}-${state.surface}-${state.seed}.svg`;
+    a.download = `${src.slug}-${state.surface}-${state.seed}.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -157,49 +120,50 @@ function initCovers() {
   render();
 }
 
-/* E-03 — Signal field ---------------------------------------------------------------- */
+/* 3 — Dot field -------------------------------------------------------------- */
 function initField() {
   const canvas = $('[data-field]');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  const params = { radius: 160, force: 1 };
-  const source = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
+  const params = { radius: 140, force: 1 };
+  const source = { x: 0, y: 0, tx: 0, ty: 0, active: false };
   const pulses = [];
   let points = [];
   let W = 0;
   let H = 0;
-  let dpr = 1;
   let raf = 0;
-  let paused = false;
-  let visible = false;
-  let colors = {};
+  let visible = true;
+  let colors = { fg: '#1c1b19', accent: '#b8401a' };
 
   const readColors = () => {
-    const cs = getComputedStyle(canvas);
-    colors = { fg: cs.getPropertyValue('--fg').trim() || '#ece8df', accent: cs.getPropertyValue('--accent').trim() || '#ff5a1f' };
+    const cs = getComputedStyle(document.documentElement);
+    colors = { fg: cs.getPropertyValue('--ink').trim() || colors.fg, accent: cs.getPropertyValue('--accent').trim() || colors.accent };
   };
 
   const resize = () => {
     const rect = canvas.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = rect.width;
     H = rect.height;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const step = W < 600 ? 22 : 28;
+    const gap = W < 600 ? 20 : 26;
     points = [];
-    for (let y = step / 2; y < H; y += step) {
-      for (let x = step / 2; x < W; x += step) points.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, glow: 0 });
+    for (let y = gap / 2; y < H; y += gap) {
+      for (let x = gap / 2; x < W; x += gap) points.push({ ox: x, oy: y, x, y, vx: 0, vy: 0, glow: 0 });
     }
     readColors();
-    if (!raf) draw();
+    draw();
   };
 
+  /** One physics step. Returns the total motion, used to detect rest. */
   const step = () => {
-    source.x += (source.tx - source.x) * 0.18;
-    source.y += (source.ty - source.y) * 0.18;
+    source.x += (source.tx - source.x) * 0.2;
+    source.y += (source.ty - source.y) * 0.2;
     const R = params.radius;
+    let energy = 0;
     for (const p of points) {
       let fx = 0;
       let fy = 0;
@@ -210,8 +174,8 @@ function initField() {
         const d = Math.hypot(dx, dy);
         if (d < R && d > 0.01) {
           const k = (1 - d / R) ** 2 * params.force;
-          fx += (dx / d) * k * 26;
-          fy += (dy / d) * k * 26;
+          fx += (dx / d) * k * 22;
+          fy += (dy / d) * k * 22;
           glow = Math.max(glow, 1 - d / R);
         }
       }
@@ -220,25 +184,28 @@ function initField() {
         const dy = p.oy - pulse.y;
         const d = Math.hypot(dx, dy);
         const band = Math.abs(d - pulse.r);
-        if (band < 40 && d > 0.01) {
-          const k = (1 - band / 40) * pulse.life * params.force;
-          fx += (dx / d) * k * 18;
-          fy += (dy / d) * k * 18;
+        if (band < 36 && d > 0.01) {
+          const k = (1 - band / 36) * pulse.life * params.force;
+          fx += (dx / d) * k * 16;
+          fy += (dy / d) * k * 16;
           glow = Math.max(glow, k);
         }
       }
-      // spring back to rest
       p.vx = (p.vx + (p.ox + fx - p.x) * 0.12) * 0.78;
       p.vy = (p.vy + (p.oy + fy - p.y) * 0.12) * 0.78;
       p.x += p.vx;
       p.y += p.vy;
-      p.glow += (glow - p.glow) * 0.2;
+      const g = p.glow + (glow - p.glow) * 0.2;
+      energy += Math.abs(p.vx) + Math.abs(p.vy) + Math.abs(g - p.glow);
+      p.glow = g;
     }
     for (let i = pulses.length - 1; i >= 0; i -= 1) {
-      pulses[i].r += 9;
+      pulses[i].r += 8;
       pulses[i].life *= 0.965;
       if (pulses[i].life < 0.05) pulses.splice(i, 1);
     }
+    energy += Math.abs(source.tx - source.x) + Math.abs(source.ty - source.y);
+    return energy + pulses.length;
   };
 
   const draw = () => {
@@ -246,42 +213,31 @@ function initField() {
     for (const p of points) {
       const g = clamp(p.glow, 0, 1);
       ctx.fillStyle = g > 0.08 ? colors.accent : colors.fg;
-      ctx.globalAlpha = 0.28 + g * 0.72;
-      const s = 1.6 + g * 3.2;
-      ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+      ctx.globalAlpha = 0.34 + g * 0.66;
+      const s = 2.2 + g * 2.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, s / 2, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (source.active) {
-      ctx.strokeStyle = colors.accent;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(source.x - 10, source.y);
-      ctx.lineTo(source.x + 10, source.y);
-      ctx.moveTo(source.x, source.y - 10);
-      ctx.lineTo(source.x, source.y + 10);
-      ctx.stroke();
-    }
   };
 
+  // Runs only while something moves; stops by itself at rest.
   const loop = () => {
-    step();
+    const energy = step();
     draw();
-    raf = requestAnimationFrame(loop);
+    raf = energy > 0.05 && visible ? requestAnimationFrame(loop) : 0;
   };
-  const start = () => {
-    if (raf || paused || !visible || env.reducedMotion) return;
-    raf = requestAnimationFrame(loop);
+  const wake = () => {
+    if (env.reducedMotion) {
+      // Settle instantly and draw a still frame
+      for (let i = 0; i < 80; i += 1) step();
+      pulses.length = 0;
+      draw();
+      return;
+    }
+    if (!raf && visible) raf = requestAnimationFrame(loop);
   };
-  const stop = () => {
-    cancelAnimationFrame(raf);
-    raf = 0;
-  };
-  /* reduced motion: settle the field instantly and draw a still frame */
-  const still = () => {
-    for (let i = 0; i < 60; i += 1) step();
-    draw();
-  };
-  const nudge = () => (env.reducedMotion || paused ? still() : start());
 
   const local = (e) => {
     const rect = canvas.getBoundingClientRect();
@@ -296,42 +252,41 @@ function initField() {
     source.tx = x;
     source.ty = y;
     source.active = true;
-    nudge();
+    wake();
   });
   canvas.addEventListener('pointerleave', () => {
     source.active = false;
-    nudge();
+    wake();
   });
   canvas.addEventListener('pointerdown', (e) => {
     const { x, y } = local(e);
     pulses.push({ x, y, r: 0, life: 1 });
-    nudge();
+    wake();
   });
   canvas.addEventListener('focus', () => {
-    if (!source.active) {
-      source.x = source.tx = W / 2;
-      source.y = source.ty = H / 2;
-      source.active = true;
-      nudge();
-    }
+    if (source.active) return;
+    source.x = source.tx = W / 2;
+    source.y = source.ty = H / 2;
+    source.active = true;
+    wake();
   });
   canvas.addEventListener('blur', () => {
     source.active = false;
-    nudge();
+    wake();
   });
   canvas.addEventListener('keydown', (e) => {
-    const d = e.shiftKey ? 80 : 28;
+    const d = e.shiftKey ? 72 : 26;
     const moves = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] };
     if (moves[e.key]) {
       e.preventDefault();
       source.active = true;
       source.tx = clamp(source.tx + moves[e.key][0], 0, W);
       source.ty = clamp(source.ty + moves[e.key][1], 0, H);
-      nudge();
+      wake();
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       pulses.push({ x: source.tx, y: source.ty, r: 0, life: 1 });
-      nudge();
+      wake();
     }
   });
 
@@ -340,81 +295,26 @@ function initField() {
       params[input.dataset.fieldParam] = Number(input.value);
       const out = $(`[data-field-out="${input.dataset.fieldParam}"]`);
       if (out) out.textContent = input.dataset.fieldParam === 'force' ? Number(input.value).toFixed(1) : input.value;
-      nudge();
     })
   );
   $('[data-field-pulse]')?.addEventListener('click', () => {
     pulses.push({ x: source.active ? source.tx : W / 2, y: source.active ? source.ty : H / 2, r: 0, life: 1 });
-    nudge();
-  });
-  const pauseBtn = $('[data-field-pause]');
-  pauseBtn?.addEventListener('click', () => {
-    paused = !paused;
-    pauseBtn.setAttribute('aria-pressed', String(paused));
-    pauseBtn.querySelectorAll('.roll__a, .roll__b').forEach((n) => (n.textContent = paused ? 'Reprendre' : 'Pause'));
-    if (paused) stop();
-    else start();
+    wake();
   });
 
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible) start();
-    else stop();
+    if (!visible && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
   }).observe(canvas);
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    readColors();
+    draw();
+  });
 
   new ResizeObserver(() => resize()).observe(canvas);
   resize();
-}
-
-/* E-04 — Text decode -------------------------------------------------------------------- */
-const GLYPHS = '▚▞▖▗▘▝░▒/\\|—+×*#<>{}[]01';
-
-function initScramble() {
-  const form = $('[data-scramble-form]');
-  if (!form) return;
-  const input = $('[data-scramble-input]', form);
-  const visual = $('[data-scramble-visual]');
-  const sr = $('[data-scramble-sr]');
-  let raf = 0;
-
-  const play = (text) => {
-    cancelAnimationFrame(raf);
-    sr.textContent = text;
-    if (env.reducedMotion) {
-      visual.textContent = text;
-      return;
-    }
-    const chars = [...text];
-    const duration = 500 + chars.length * 45;
-    const t0 = performance.now();
-    const frame = (t) => {
-      const progress = clamp((t - t0) / duration, 0, 1);
-      const solved = Math.floor(progress * chars.length * 1.15 - chars.length * 0.15);
-      visual.innerHTML = chars
-        .map((c, i) => {
-          if (c === ' ' || i <= solved) return esc(c);
-          if (i > solved + 8) return '<span class="scramble-lab__ghost">·</span>';
-          return `<span class="scramble-lab__glyph">${esc(GLYPHS[Math.floor(Math.random() * GLYPHS.length)])}</span>`;
-        })
-        .join('');
-      if (progress < 1) raf = requestAnimationFrame(frame);
-      else visual.textContent = text;
-    };
-    raf = requestAnimationFrame(frame);
-  };
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = input.value.trim() || 'Concevoir, c’est décider.';
-    play(text);
-  });
-
-  // Play once when the bench enters the viewport
-  const io = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) {
-      play(input.value.trim());
-      io.disconnect();
-    }
-  }, { threshold: 0.4 });
-  io.observe(visual);
 }

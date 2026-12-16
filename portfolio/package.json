@@ -1,8 +1,8 @@
 {
-  "name": "warren-lionel-portfolio",
-  "version": "1.0.0",
+  "name": "lionel-melo-portfolio",
+  "version": "2.0.0",
   "private": true,
-  "description": "Portfolio de WARREN LIONEL® — HTML, CSS et JavaScript natifs (modules ES), GSAP, ScrollTrigger, Lenis.",
+  "description": "Portfolio de Lionel Melo — HTML, CSS et JavaScript natifs (modules ES), sans framework ni dépendance.",
   "type": "module",
   "engines": {
     "node": ">=18"
