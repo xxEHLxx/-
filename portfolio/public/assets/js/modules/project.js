@@ -1,50 +1,27 @@
 import { gsap, ScrollTrigger, motion, $, $$ } from './env.js';
 
-/** Pages projet : profondeur du visuel principal et démonstrations propres à chaque projet. */
+/** Pages projet : démonstrations propres à chaque projet. */
 export function initProject() {
   if (!$('[data-project]')) return;
-
-  const visual = $('[data-p-visual]');
-  if (visual && motion) {
-    const inner = $('.pv-frame__inner', visual);
-    gsap.fromTo(
-      $('[data-parallax-frame]', visual),
-      { clipPath: 'inset(12% 6% 12% 6%)' },
-      { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none', scrollTrigger: { trigger: visual, start: 'top 95%', end: 'top 30%', scrub: true } },
-    );
-    gsap.fromTo(
-      inner,
-      { scale: 1.18, yPercent: -4 },
-      { scale: 1, yPercent: 4, ease: 'none', scrollTrigger: { trigger: visual, start: 'top bottom', end: 'bottom top', scrub: true } },
-    );
-    const spin = $('.v-spin', visual);
-    if (spin) {
-      gsap.to(spin, { rotation: 120, ease: 'none', scrollTrigger: { trigger: visual, start: 'top bottom', end: 'bottom top', scrub: true } });
-    }
-  }
-
   initTerminal();
   initGroove();
-  initSteps('[data-flow]', '.flow__step');
-  initCycle();
-  initPipe();
+  initSteps();
 }
 
-/* Agent IA : les lignes de la séquence apparaissent une à une */
+/* Agent IA : l'instruction s'écrit, puis les lignes suivantes apparaissent */
 function initTerminal() {
   const term = $('[data-terminal]');
-  if (!term) return;
+  if (!term || !motion) return;
   const lines = $$('.term__line', term);
-  if (!motion) return;
   const first = $('.term__line--in .term__txt', term);
   const full = first.textContent;
+  gsap.set(lines.slice(1), { opacity: 0 });
   ScrollTrigger.create({
     trigger: term,
-    start: 'top 75%',
+    start: 'top 80%',
     once: true,
     onEnter: () => {
       const tl = gsap.timeline();
-      tl.set(lines[0], { opacity: 1 });
       const o = { n: 0 };
       tl.fromTo(
         o,
@@ -58,7 +35,7 @@ function initTerminal() {
           },
         },
       );
-      tl.fromTo(lines.slice(1), { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.5, stagger: 0.42, ease: 'power3.out' }, '+=0.2');
+      tl.fromTo(lines.slice(1), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.35, ease: 'power2.out' }, '+=0.2');
     },
   });
 }
@@ -94,59 +71,17 @@ function initGroove() {
   render();
 }
 
-/* Étapes allumées au fil du défilement */
-function initSteps(rootSel, stepSel) {
-  const root = $(rootSel);
-  if (!root) return;
-  const steps = $$(stepSel, root);
-  if (!motion || !ScrollTrigger) {
-    steps.forEach((s) => s.classList.add('is-lit'));
-    return;
-  }
-  ScrollTrigger.create({
-    trigger: root,
-    start: 'top 75%',
-    end: 'bottom 35%',
-    scrub: true,
-    onUpdate: (self) => {
-      const n = Math.ceil(self.progress * steps.length);
-      steps.forEach((s, i) => s.classList.toggle('is-lit', i < n));
-    },
+/* Schémas en étapes : chaque étape apparaît à son tour */
+function initSteps() {
+  if (!motion) return;
+  $$('[data-steps]').forEach((list) => {
+    const items = $$(':scope > li', list);
+    gsap.set(items, { opacity: 0, y: 8 });
+    ScrollTrigger.create({
+      trigger: list,
+      start: 'top 82%',
+      once: true,
+      onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.5, stagger: 0.18, ease: 'power2.out' }),
+    });
   });
-}
-
-/* Telegram : l'arc suit l'étape active */
-function initCycle() {
-  const root = $('[data-cycle]');
-  if (!root) return;
-  const steps = $$('.cycle__steps li', root);
-  const arc = $('.cycle__arc', root);
-  const circ = 2 * Math.PI * 150;
-  const set = (i) => {
-    steps.forEach((s, k) => s.classList.toggle('is-lit', k <= i));
-    arc.style.strokeDashoffset = String(-(circ / steps.length) * Math.max(0, i));
-  };
-  if (!motion || !ScrollTrigger) {
-    steps.forEach((s) => s.classList.add('is-lit'));
-    return;
-  }
-  set(-1);
-  ScrollTrigger.create({
-    trigger: root,
-    start: 'top 70%',
-    end: 'bottom 40%',
-    scrub: true,
-    onUpdate: (self) => set(Math.min(steps.length - 1, Math.floor(self.progress * steps.length))),
-  });
-}
-
-/* IPTV : les paquets traversent la chaîne avec le défilement */
-function initPipe() {
-  const packets = $('.pipe__packets');
-  if (!packets || !motion) return;
-  gsap.fromTo(
-    $$('i', packets),
-    { xPercent: -300 },
-    { xPercent: 300, ease: 'none', scrollTrigger: { trigger: packets, start: 'top bottom', end: 'top 20%', scrub: true } },
-  );
 }

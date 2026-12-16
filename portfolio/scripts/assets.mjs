@@ -21,59 +21,50 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
 const font = async (f) => `data:font/woff2;base64,${(await readFile(join(pub, 'assets/fonts', f))).toString('base64')}`;
 const F = {
-  archivo: await font('archivo-wdth.woff2'),
-  serif: await font('instrument-serif-italic.woff2'),
-  mono: await font('jetbrains-mono.woff2'),
+  serif: await font('newsreader-italic.woff2'),
+  mono: await font('courier-prime.woff2'),
 };
 
+// Même papier que le site : carreaux, marge rouge, encre bleue
 const baseCss = `
-@font-face { font-family: 'Archivo'; src: url('${F.archivo}'); font-weight: 100 900; font-stretch: 62% 125%; }
-@font-face { font-family: 'Instrument Serif'; src: url('${F.serif}'); font-style: italic; }
-@font-face { font-family: 'JetBrains Mono'; src: url('${F.mono}'); font-weight: 100 800; }
+@font-face { font-family: 'Newsreader'; src: url('${F.serif}'); font-style: italic; font-weight: 200 800; }
+@font-face { font-family: 'Courier Prime'; src: url('${F.mono}'); }
 * { box-sizing: border-box; margin: 0; }
-html, body { width: 1200px; height: 630px; background: #060708; color: #eceef1; font-family: 'Archivo', sans-serif; overflow: hidden; }
-.mono { font-family: 'JetBrains Mono', monospace; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; color: #a7aeb8; }
-.grid { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(226,232,240,.12) 1px, transparent 1.2px); background-size: 24px 24px; }
+html, body { width: 1200px; height: 630px; overflow: hidden; color: #1b1b1f; font-family: 'Courier Prime', monospace; font-size: 26px; line-height: 1.5;
+  background-color: #fff; background-image: linear-gradient(#dfe7f3 1px, transparent 1px), linear-gradient(90deg, #dfe7f3 1px, transparent 1px); background-size: 30px 30px; }
+.margin { position: absolute; top: 0; bottom: 0; left: 96px; width: 3px; background: #e2575e; }
+.wrap { position: absolute; left: 150px; top: 0; bottom: 0; right: 72px; padding: 64px 0 60px; display: flex; flex-direction: column; justify-content: space-between; }
+h1 { font-family: 'Newsreader', serif; font-style: italic; font-weight: 400; color: #1d3fbf; line-height: .95; letter-spacing: -.02em; }
+.label { color: #b8323a; font-size: 24px; }
+.rule { width: 520px; height: 7px; border-top: 3px solid #1d3fbf; border-bottom: 1.5px solid #1d3fbf; margin: 26px 0 0; }
+.muted { color: #4a4a55; }
 `;
 
 function ogDefault() {
-  let lines = '';
-  for (let i = 1; i <= 22; i++) lines += `<circle cx="930" cy="315" r="${i * 18}" fill="none" stroke="rgba(226,232,240,${0.2 - i * 0.007})"/>`;
-  for (let i = 1; i <= 22; i++) lines += `<circle cx="1010" cy="315" r="${i * 18}" fill="none" stroke="rgba(76,158,255,${0.38 - i * 0.014})"/>`;
   return `<html><head><style>${baseCss}
-  .wrap { position: absolute; inset: 0; padding: 64px 72px; display: flex; flex-direction: column; justify-content: space-between; }
-  h1 { font-size: 148px; line-height: .84; font-weight: 800; font-stretch: 125%; letter-spacing: -.055em; text-transform: uppercase; }
-  h1 em { display: block; font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -.02em; font-size: 168px; font-stretch: 100%; padding-left: 120px; }
-  .row { display: flex; justify-content: space-between; align-items: flex-end; }
-  .lede { font-size: 28px; color: #eceef1; max-width: 640px; line-height: 1.3; }
-  .dot { color: #4c9eff; }
-  </style></head><body><div class="grid"></div>
-  <svg width="1200" height="630" style="position:absolute;inset:0">${lines}</svg>
+  h1 { font-size: 168px; }
+  </style></head><body><div class="margin"></div>
   <div class="wrap">
-    <div class="row"><span class="mono">Portfolio <span class="dot">●</span> ${site.city}, ${site.country}</span><span class="mono">${site.coords.lat} · ${site.coords.lon}</span></div>
-    <h1>${site.firstName}<em>${site.lastName}</em></h1>
-    <div class="row"><p class="lede">Mathématiques, physique, code &amp; automatisation.</p><span class="mono">C · C++ · Python · JS · HTML · CSS</span></div>
+    <p class="label">${site.city}, ${site.country}</p>
+    <div><h1>${site.name}</h1><div class="rule"></div></div>
+    <p class="muted">Mathématiques et physique, Université d’Orléans.<br>Bots, automatisation, agent IA. C, C++, Python, JavaScript, HTML, CSS.</p>
   </div></body></html>`;
 }
 
 function ogProject(p) {
-  const serif = ['groove', 'orbit'].includes(p.layout);
   return `<html><head><style>${baseCss}
-  .vis { position: absolute; right: 0; top: 0; width: 640px; height: 630px; background: radial-gradient(circle at 50% 50%, ${p.hue}33, transparent 62%); border-left: 1px solid rgba(226,232,240,.12); color: #eceef1; --p: ${p.hue}; --bg: #060708; }
+  .wrap { right: 470px; }
+  h1 { font-size: ${p.title.length > 12 ? 96 : 132}px; }
+  .vis { position: absolute; right: 56px; top: 115px; width: 400px; height: 400px; color: #1b1b1f; --p: #1d3fbf; --bg: #fff; --accent: #b8323a; }
   .vis svg { width: 100%; height: 100%; }
-  .v-mono { font-family: 'JetBrains Mono'; font-size: 13px; }
-  .wrap { position: absolute; left: 0; top: 0; width: 560px; height: 630px; padding: 64px 56px 56px 72px; display: flex; flex-direction: column; justify-content: space-between; }
-  h1 { font-size: ${p.title.length > 12 ? 72 : 104}px; line-height: .9; font-weight: 800; font-stretch: 118%; letter-spacing: -.05em; }
-  h1.serif { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; letter-spacing: -.02em; font-size: 140px; font-stretch: 100%; }
-  .k { color: ${p.hue}; margin-top: 24px; }
-  .s { font-size: 24px; line-height: 1.35; color: #a7aeb8; }
-  .tag { position: absolute; right: 20px; bottom: 20px; font-family: 'JetBrains Mono'; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #a7aeb8; background: rgba(6,7,8,.8); padding: 6px 10px; border: 1px solid rgba(226,232,240,.12); }
-  </style></head><body><div class="grid"></div>
-  <div class="vis">${projectVisual(p.visual)}<span class="tag">Visuel conceptuel</span></div>
+  .vis svg * { vector-effect: non-scaling-stroke; }
+  .vis svg text { display: none; }
+  </style></head><body><div class="margin"></div>
+  <div class="vis">${projectVisual(p.visual)}</div>
   <div class="wrap">
-    <span class="mono">${site.name} — Projet ${String(projects.indexOf(p) + 1).padStart(2, '0')}</span>
-    <div><h1 class="${serif ? 'serif' : ''}">${p.title}</h1><p class="mono k">${p.kicker}</p></div>
-    <p class="s">${p.summary}</p>
+    <p class="label">Ex. ${projects.indexOf(p) + 1} · ${site.name}</p>
+    <div><h1>${p.title}</h1><div class="rule"></div></div>
+    <p class="muted">${p.summary}</p>
   </div></body></html>`;
 }
 

@@ -1,119 +1,111 @@
 import { site } from '../data/site.js';
 import { projects } from '../data/projects.js';
-import { icons } from '../components/icons.js';
-import { projectVisual } from '../components/visuals.js';
-import { visualFrame } from '../templates/partials.js';
-
-const num = (i) => String(i + 1).padStart(2, '0');
+import { projectFigure, exLabel } from '../templates/partials.js';
 
 /* ——— Démonstrations propres à chaque projet ———
-   Ce sont des schémas de principe ou des expériences interactives sur le domaine,
-   explicitement présentés comme tels. */
+   Schémas de principe ou expériences sur le domaine, présentés comme tels. */
 
 const showcases = {
-  /** Agent IA : séquence illustrative instruction → actions. */
+  /** Agent IA : séquence d’exemple, instruction puis actions. */
   terminal: () => `
-<section class="p-show p-show--terminal" data-reveal>
-  <h2 class="p-h mono">Principe</h2>
-  <p class="p-show__intro">Une phrase en entrée, des opérations en sortie. La séquence ci-dessous illustre ce principe&#8239;: elle a été écrite pour cette page et ne reproduit pas une session réelle de l’agent.</p>
-  <div class="term" data-terminal>
-    <div class="term__bar mono"><span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>agent — vps</span><span>illustration</span></div>
-    <ol class="term__body mono" data-term-lines>
-      <li class="term__line term__line--in"><span class="term__who">instruction</span><span class="term__txt">Range les fichiers du dossier « téléchargements » par type.</span></li>
-      <li class="term__line"><span class="term__who">analyse</span><span class="term__txt">Objectif&#8239;: classer des fichiers selon leur extension.</span></li>
-      <li class="term__line"><span class="term__who">commande</span><span class="term__txt">ls ~/telechargements</span></li>
-      <li class="term__line"><span class="term__who">fichiers</span><span class="term__txt">Création des dossiers images/, documents/, archives/</span></li>
-      <li class="term__line"><span class="term__who">commande</span><span class="term__txt">mv *.pdf documents/ &amp;&amp; mv *.zip archives/</span></li>
-      <li class="term__line term__line--ok"><span class="term__who">terminé</span><span class="term__txt">Tâche accomplie — compte rendu renvoyé à l’utilisateur.</span></li>
-    </ol>
-  </div>
-  <p class="p-show__note mono">Séquence fictive à visée explicative — les capacités illustrées (commandes, fichiers, automatisation) sont celles de l’agent.</p>
+<section class="show" aria-labelledby="t-show">
+  <h2 class="h3" id="t-show">Exemple</h2>
+  <p class="show__intro">Une instruction en entrée, des opérations en sortie. Séquence écrite pour cette page, pas une vraie session de l’agent.</p>
+  <ol class="term" data-terminal>
+    <li class="term__line term__line--in"><span class="term__who">instruction</span><span class="term__txt">Range les fichiers du dossier « téléchargements » par type.</span></li>
+    <li class="term__line"><span class="term__who">analyse</span><span class="term__txt">Classer des fichiers selon leur extension.</span></li>
+    <li class="term__line"><span class="term__who">commande</span><span class="term__txt">ls ~/telechargements</span></li>
+    <li class="term__line"><span class="term__who">fichiers</span><span class="term__txt">Création de images/, documents/, archives/</span></li>
+    <li class="term__line"><span class="term__who">commande</span><span class="term__txt">mv *.pdf documents/ &amp;&amp; mv *.zip archives/</span></li>
+    <li class="term__line term__line--ok"><span class="term__who">fin</span><span class="term__txt">Tâche terminée, compte rendu envoyé.</span></li>
+  </ol>
 </section>`,
 
-  /** Sillon : expérience interactive sur la modulation d’un sillon. */
+  /** Sillon : spirale modulée par une onde, réglable. */
   groove: () => `
-<section class="p-show p-show--groove" data-reveal data-groove>
-  <h2 class="p-h mono">Expérience</h2>
-  <p class="p-show__intro">Une onde, enroulée autour d’un centre, devient un sillon. Faites varier la fréquence et l’amplitude du signal pour voir la trace se transformer.</p>
+<section class="show" data-groove aria-labelledby="t-show">
+  <h2 class="h3" id="t-show">Expérience</h2>
+  <p class="show__intro">Enroulez une onde autour d’un centre&#8239;: elle devient un sillon. Faites varier le signal.</p>
   <div class="groove">
-    <svg class="groove__svg" viewBox="0 0 400 400" role="img" aria-label="Sillon circulaire modulé par une onde sinusoïdale réglable" focusable="false">
-      <circle cx="200" cy="200" r="170" fill="none" stroke="currentColor" stroke-opacity=".12"/>
-      <circle cx="200" cy="200" r="60" fill="none" stroke="currentColor" stroke-opacity=".12"/>
-      <path data-groove-path fill="none" stroke="var(--p)" stroke-width="1.4"/>
-      <circle cx="200" cy="200" r="4" fill="var(--p)"/>
+    <svg class="groove__svg" viewBox="0 0 400 400" role="img" aria-label="Spirale modulée par une onde sinusoïdale réglable" focusable="false">
+      <circle cx="200" cy="200" r="170" class="g-guide"/>
+      <circle cx="200" cy="200" r="60" class="g-guide"/>
+      <path data-groove-path class="g-path"/>
+      <circle cx="200" cy="200" r="3.5" class="g-center"/>
     </svg>
     <div class="groove__controls">
-      <label class="range"><span class="range__label mono">Fréquence <output data-groove-out="freq">24</output></span>
+      <label class="range"><span class="range__label">Fréquence <output data-groove-out="freq">24</output></span>
         <input type="range" min="4" max="96" step="1" value="24" data-groove-input="freq"></label>
-      <label class="range"><span class="range__label mono">Amplitude <output data-groove-out="amp">6</output></span>
+      <label class="range"><span class="range__label">Amplitude <output data-groove-out="amp">6</output></span>
         <input type="range" min="0" max="16" step="0.5" value="6" data-groove-input="amp"></label>
-      <label class="range"><span class="range__label mono">Spires <output data-groove-out="turns">7</output></span>
+      <label class="range"><span class="range__label">Spires <output data-groove-out="turns">7</output></span>
         <input type="range" min="1" max="14" step="1" value="7" data-groove-input="turns"></label>
-      <p class="p-show__note mono">Grandeurs sans dimension&#8239;: fréquence en oscillations par tour, amplitude en unités du dessin.</p>
+      <p class="note">Fréquence en oscillations par tour, amplitude en unités du dessin.</p>
     </div>
   </div>
 </section>`,
 
-  /** KEWAA : schéma de principe d’un flux d’automatisation. */
+  /** KEWAA : principe général d’une automatisation par bot. */
   flow: () => `
-<section class="p-show p-show--flow" data-reveal>
-  <h2 class="p-h mono">Schéma de principe</h2>
-  <p class="p-show__intro">Toute automatisation suit une même grammaire&#8239;: un événement, une décision, une action. Ce schéma générique décrit cette logique&#8239;; il ne détaille pas l’architecture interne de KEWAA.</p>
-  <ol class="flow" data-flow>
-    <li class="flow__step"><span class="flow__k mono">01</span><h3>Événement</h3><p>Un message arrive sur WhatsApp.</p></li>
-    <li class="flow__step"><span class="flow__k mono">02</span><h3>Interprétation</h3><p>Le bot lit le contenu et identifie la demande.</p></li>
-    <li class="flow__step"><span class="flow__k mono">03</span><h3>Décision</h3><p>Une logique définie à l’avance choisit la suite.</p></li>
-    <li class="flow__step"><span class="flow__k mono">04</span><h3>Action</h3><p>Réponse ou tâche exécutée automatiquement.</p></li>
+<section class="show" aria-labelledby="t-show">
+  <h2 class="h3" id="t-show">Schéma</h2>
+  <p class="show__intro">Le principe général d’une automatisation par bot. Ce n’est pas l’architecture de KEWAA.</p>
+  <ol class="steps" data-steps>
+    <li><span class="steps__n">1.</span> <strong>Un message arrive</strong> sur WhatsApp.</li>
+    <li><span class="steps__n">2.</span> <strong>Le bot le lit</strong> et repère la demande.</li>
+    <li><span class="steps__n">3.</span> <strong>Une règle décide</strong> de la suite.</li>
+    <li><span class="steps__n">4.</span> <strong>Le bot répond</strong> ou exécute une tâche.</li>
   </ol>
 </section>`,
 
-  /** Bots WhatsApp : fonctionnement général de Baileys. */
+  /** Bots WhatsApp : liaison générale d’un bot Baileys. */
   stream: () => `
-<section class="p-show p-show--stream" data-reveal>
-  <h2 class="p-h mono">Schéma de principe</h2>
-  <p class="p-show__intro">Le fonctionnement général d’un bot construit avec Baileys&#8239;: le programme se comporte comme un appareil lié au compte WhatsApp.</p>
-  <div class="chain" data-chain>
-    <div class="chain__node"><span class="mono">01</span><strong>Programme Node.js</strong><small>Logique du bot, bibliothèque Baileys</small></div>
-    <div class="chain__link" aria-hidden="true"><span class="mono">WebSocket</span></div>
-    <div class="chain__node"><span class="mono">02</span><strong>Serveurs WhatsApp</strong><small>Protocole de WhatsApp Web</small></div>
-    <div class="chain__link" aria-hidden="true"><span class="mono">multi-appareil</span></div>
-    <div class="chain__node"><span class="mono">03</span><strong>Conversations</strong><small>Messages reçus, réponses envoyées</small></div>
-  </div>
+<section class="show" aria-labelledby="t-show">
+  <h2 class="h3" id="t-show">Schéma</h2>
+  <p class="show__intro">Comment un bot écrit avec Baileys est relié à WhatsApp.</p>
+  <ol class="chain" data-steps>
+    <li><strong>Programme Node.js</strong><span>logique du bot, Baileys</span></li>
+    <li class="chain__arrow" aria-hidden="true"><span>WebSocket</span></li>
+    <li><strong>Serveurs WhatsApp</strong><span>protocole de WhatsApp Web</span></li>
+    <li class="chain__arrow" aria-hidden="true"><span>appareil lié</span></li>
+    <li><strong>Conversations</strong><span>messages reçus, réponses</span></li>
+  </ol>
 </section>`,
 
   /** Bots Telegram : cycle général de la Bot API. */
   orbit: () => `
-<section class="p-show p-show--orbit" data-reveal>
-  <h2 class="p-h mono">Schéma de principe</h2>
-  <p class="p-show__intro">Le cycle général d’un bot Telegram, tel que le définit la plateforme. Il décrit le cadre commun à tout bot, pas l’implémentation de ceux d’Exaucé.</p>
-  <div class="cycle" data-cycle>
-    <svg class="cycle__ring" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-      <circle cx="200" cy="200" r="150" fill="none" stroke="currentColor" stroke-opacity=".18"/>
-      <circle class="cycle__arc" cx="200" cy="200" r="150" fill="none" stroke="var(--p)" stroke-width="1.6" stroke-dasharray="120 822" transform="rotate(-90 200 200)"/>
+<section class="show" aria-labelledby="t-show">
+  <h2 class="h3" id="t-show">Schéma</h2>
+  <p class="show__intro">Le cycle d’un bot Telegram, tel que la plateforme le définit. Il vaut pour tout bot, pas seulement les miens.</p>
+  <div class="cycle">
+    <svg class="cycle__svg" viewBox="0 0 220 220" aria-hidden="true" focusable="false">
+      <circle cx="110" cy="110" r="80" class="c-ring"/>
+      <path class="c-arrow" data-draw d="M110 30 A80 80 0 0 1 190 110"/>
+      <path class="c-arrow" data-draw d="M190 110 A80 80 0 0 1 110 190"/>
+      <path class="c-arrow" data-draw d="M110 190 A80 80 0 0 1 30 110"/>
+      <path class="c-arrow" data-draw d="M30 110 A80 80 0 0 1 110 30"/>
+      <text x="110" y="34" class="c-n" text-anchor="middle" dy="-8">1</text>
+      <text x="194" y="114" class="c-n" dx="8">2</text>
+      <text x="110" y="190" class="c-n" text-anchor="middle" dy="20">3</text>
+      <text x="26" y="114" class="c-n" text-anchor="end" dx="-8">4</text>
     </svg>
-    <ol class="cycle__steps">
-      <li style="--a:0"><span class="mono">01</span>Un utilisateur envoie un message ou une commande «&#8239;/&#8239;»</li>
-      <li style="--a:1"><span class="mono">02</span>Telegram transmet la mise à jour au bot</li>
-      <li style="--a:2"><span class="mono">03</span>Le programme du bot traite la demande</li>
-      <li style="--a:3"><span class="mono">04</span>Il répond par une requête HTTP à la Bot API</li>
+    <ol class="steps">
+      <li><span class="steps__n">1.</span> Quelqu’un envoie un message ou une commande «&#8239;/&#8239;».</li>
+      <li><span class="steps__n">2.</span> Telegram transmet la mise à jour au bot.</li>
+      <li><span class="steps__n">3.</span> Le programme traite la demande.</li>
+      <li><span class="steps__n">4.</span> Il répond par une requête HTTP à la Bot API.</li>
     </ol>
   </div>
 </section>`,
 
-  /** IPTV : chaîne générale de diffusion sur IP. */
+  /** IPTV : chaîne générale d’une diffusion sur IP. */
   signal: () => `
-<section class="p-show p-show--signal" data-reveal>
-  <h2 class="p-h mono">Repère visuel</h2>
-  <p class="p-show__intro">La chaîne générale d’une diffusion IPTV, de la source à l’écran. Un schéma de culture générale, sans lien avec des fonctionnalités particulières du projet.</p>
-  <ol class="pipe" data-pipe>
-    <li><span class="mono">01</span>Source vidéo</li>
-    <li><span class="mono">02</span>Encodage</li>
-    <li><span class="mono">03</span>Paquets IP</li>
-    <li><span class="mono">04</span>Réseau</li>
-    <li><span class="mono">05</span>Décodage</li>
-    <li><span class="mono">06</span>Écran</li>
+<section class="show" aria-labelledby="t-show">
+  <h2 class="h3" id="t-show">Schéma</h2>
+  <p class="show__intro">La chaîne d’une diffusion IPTV en général, de la source à l’écran.</p>
+  <ol class="pipe">
+    <li>Source vidéo</li><li>Encodage</li><li>Paquets IP</li><li>Réseau</li><li>Décodage</li><li>Écran</li>
   </ol>
-  <div class="pipe__packets" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
 </section>`,
 };
 
@@ -121,66 +113,41 @@ function render(p) {
   const i = projects.indexOf(p);
   const next = projects[(i + 1) % projects.length];
   const prev = projects[(i - 1 + projects.length) % projects.length];
-  const sheet = p.sheet.map(([k, v]) => `<div><dt class="mono">${k}</dt><dd>${v}</dd></div>`).join('');
-  const stack = p.stack?.length
-    ? `<div class="p-sheet__stack"><p class="mono">Technologies confirmées</p><ul>${p.stack.map((s) => `<li class="tag mono">${s}</li>`).join('')}</ul></div>`
-    : '';
-  const facts = p.facts?.length
-    ? `<section class="p-sec" data-reveal><h2 class="p-h mono">Aspects connus</h2><ul class="p-facts">${p.facts
-        .map((f, k) => `<li><span class="mono">${String(k + 1).padStart(2, '0')} — ${f.label}</span><strong>${f.text}</strong></li>`)
-        .join('')}</ul></section>`
-    : '';
+  const sheet = p.sheet.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   return `
-<article class="project project--${p.layout}" data-project="${p.slug}">
-  <header class="p-hero wrap">
-    <nav class="p-hero__crumbs mono" aria-label="Fil d’Ariane" data-hero-item>
-      <a class="link" href="/projets">Projets</a><span aria-hidden="true">/</span><span aria-current="page">${p.title}</span>
-    </nav>
-    <p class="p-hero__num mono" data-hero-item>${num(i)} <span>/ ${num(projects.length - 1)}</span></p>
-    <h1 class="p-hero__title" data-split-lines>${p.title}</h1>
-    <div class="p-hero__foot">
-      <p class="p-hero__kicker mono" data-hero-item>${p.kicker}</p>
-      <p class="p-hero__summary" data-hero-item>${p.summary}</p>
-    </div>
+<article class="wrap project" data-project="${p.slug}">
+  <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/projets">Projets</a> <span aria-hidden="true">/</span> <span aria-current="page">${exLabel(p)}</span></nav>
+  <header class="page-head">
+    <p class="page-head__label">${exLabel(p)} · ${p.kicker}</p>
+    <h1 class="page-head__title" data-ink>${p.title}</h1>
+    <p class="page-head__lede">${p.summary}</p>
   </header>
 
-  <figure class="p-visual wrap" data-p-visual>
-    <div class="p-visual__frame" data-parallax-frame>
-      <div class="pv-frame pv-frame--hero"><div class="pv-frame__inner">${projectVisual(p.visual)}</div></div>
+  <div class="two-col">
+    <div class="prose">
+      ${p.objective ? `<p data-reveal><strong class="runin">Énoncé.</strong> ${p.objective}</p>` : ''}
+      ${p.description.map((d) => `<p data-reveal>${d}</p>`).join('')}
+      ${p.facts?.length ? `<h2 class="h3">Ce qu’il fait</h2><ul class="dash-list">${p.facts.map((f) => `<li data-reveal>${f}</li>`).join('')}</ul>` : ''}
+      ${showcases[p.layout]()}
     </div>
-    <figcaption class="p-visual__cap mono">Visuel conceptuel — composition originale réalisée pour ce portfolio, non une capture du projet.</figcaption>
-  </figure>
 
-  <div class="p-body wrap">
-    <aside class="p-sheet" aria-labelledby="fiche-${p.slug}">
-      <div class="p-sheet__inner" data-reveal>
-        <h2 class="p-sheet__title mono" id="fiche-${p.slug}">Fiche</h2>
-        <dl class="p-sheet__list">${sheet}</dl>
-        ${stack}
-        <p class="p-sheet__note">Fiche limitée aux informations confirmées.</p>
+    <aside class="margin-notes" aria-label="Notes">
+      <figure class="margin-fig">
+        ${projectFigure(p)}
+        <figcaption><span class="fig-n">Fig.</span> Dessin réalisé pour ce portfolio, pas une capture du projet.</figcaption>
+      </figure>
+      <dl class="facts facts--small">${sheet}</dl>
+      <div class="rappel">
+        <p class="rappel__label">Rappel</p>
+        <p class="rappel__title">${p.reference.title}</p>
+        <p>${p.reference.text}</p>
       </div>
     </aside>
-    <div class="p-content">
-      ${p.objective ? `<section class="p-sec" data-reveal><h2 class="p-h mono">Objectif</h2><p class="p-objective">${p.objective}</p></section>` : ''}
-      <section class="p-sec" data-reveal><h2 class="p-h mono">Présentation</h2>${p.description.map((d) => `<p class="p-text">${d}</p>`).join('')}</section>
-      ${facts}
-      ${showcases[p.layout]()}
-      <aside class="p-ref" data-reveal aria-label="Repère">
-        <p class="p-ref__label mono">Repère</p>
-        <h2 class="p-ref__title">${p.reference.title}</h2>
-        <p class="p-ref__text">${p.reference.text}</p>
-      </aside>
-    </div>
   </div>
 
-  <nav class="p-nav wrap" aria-label="Navigation entre projets">
-    <a class="p-nav__prev link-arrow link-arrow--back" href="/projets/${prev.slug}">${icons.arrowLeft()}<span><small class="mono">Précédent</small>${prev.title}</span></a>
-    <a class="p-nav__all link" href="/projets">Tous les projets</a>
-    <a class="p-nav__next" href="/projets/${next.slug}" style="--p:${next.hue}" data-cursor="Suivant">
-      <span class="p-nav__label mono">Projet suivant — ${num(projects.indexOf(next))}</span>
-      <span class="p-nav__title">${next.title}</span>
-      ${visualFrame(next, { badge: false, cls: 'p-nav__visual' })}
-    </a>
+  <nav class="pager" aria-label="Autres projets">
+    <a class="pager__prev" href="/projets/${prev.slug}"><span class="pager__k">← ${exLabel(prev)}</span><span class="pager__t">${prev.title}</span></a>
+    <a class="pager__next" href="/projets/${next.slug}"><span class="pager__k">${exLabel(next)} →</span><span class="pager__t">${next.title}</span></a>
   </nav>
 </article>`;
 }
@@ -189,11 +156,10 @@ export const projectPages = projects.map((p) => ({
   id: 'project',
   path: `/projets/${p.slug}`,
   navPath: '/projets',
-  title: `${p.title} — Projet — ${site.name}`,
+  title: `${p.title} — ${site.name}`,
   description: `${p.title} : ${p.summary}`,
-  style: `--p:${p.hue}`,
   ogImage: `/assets/img/og/og-${p.slug}.jpg`,
-  ogAlt: `${p.title} — visuel conceptuel`,
+  ogAlt: `${p.title} — ${site.name}`,
   ogType: 'article',
   project: p,
   render: () => render(p),

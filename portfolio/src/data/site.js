@@ -27,15 +27,14 @@ export const site = {
    */
   fallbackUrl: 'https://exaucehardy.vercel.app',
 
-  tagline: 'Sciences, code & automatisation',
+  tagline: 'Mathématiques, physique et code',
   description:
-    "Portfolio d’Exaucé Hardy, étudiant en mathématiques et physique à l’Université d’Orléans. Bots WhatsApp et Telegram, automatisation, agent IA autonome sur VPS — en C, C++, Python, JavaScript, HTML et CSS.",
+    "Exaucé Hardy, étudiant en mathématiques et physique à l’Université d’Orléans. Bots WhatsApp et Telegram, automatisation, agent IA sur VPS. C, C++, Python, JavaScript, HTML, CSS.",
 
   nav: [
-    { href: '/', label: 'Accueil', index: '00' },
-    { href: '/a-propos', label: 'À propos', index: '01' },
-    { href: '/projets', label: 'Projets', index: '02' },
-    { href: '/competences', label: 'Compétences', index: '03' },
-    { href: '/contact', label: 'Contact', index: '04' },
+    { href: '/projets', label: 'Projets' },
+    { href: '/a-propos', label: 'Parcours' },
+    { href: '/competences', label: 'Langages' },
+    { href: '/contact', label: 'Contact' },
   ],
 };

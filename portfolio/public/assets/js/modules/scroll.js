@@ -1,4 +1,4 @@
-import { gsap, ScrollTrigger, motion, $, $$, html, emit } from './env.js';
+import { gsap, ScrollTrigger, motion, $, $$, html } from './env.js';
 
 let lenis = null;
 
@@ -32,7 +32,6 @@ export function initScroll() {
   });
 
   initHeader();
-  initProgress();
 }
 
 export function scrollToEl(target, { offset = -90 } = {}) {
@@ -92,27 +91,3 @@ function initHeader() {
   update();
 }
 
-/** Barre de progression de lecture. */
-function initProgress() {
-  const bar = $('[data-progress]');
-  if (!bar) return;
-  let ticking = false;
-  const update = () => {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    const p = max > 0 ? window.scrollY / max : 0;
-    bar.style.transform = `scaleX(${p.toFixed(4)})`;
-    emit('progress', p);
-    ticking = false;
-  };
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    },
-    { passive: true },
-  );
-  update();
-}

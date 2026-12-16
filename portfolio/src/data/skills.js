@@ -17,7 +17,7 @@ export const languages = [
     paradigm: 'Impératif, procédural',
     typing: 'Statique',
     origin: 'Dennis Ritchie, Bell Labs',
-    essence: 'Au plus près de la machine : mémoire, pointeurs, performances.',
+    essence: 'Proche de la machine : la mémoire et les pointeurs se gèrent à la main.',
   },
   {
     id: 'cpp',
@@ -29,7 +29,7 @@ export const languages = [
     paradigm: 'Multi-paradigme : procédural, objet, générique',
     typing: 'Statique',
     origin: 'Bjarne Stroustrup, Bell Labs',
-    essence: "L’abstraction sans renoncer au contrôle : classes, templates, bibliothèque standard.",
+    essence: 'Le C, avec des classes, des templates et une bibliothèque standard.',
   },
   {
     id: 'python',
@@ -41,7 +41,7 @@ export const languages = [
     paradigm: 'Multi-paradigme : impératif, objet, fonctionnel',
     typing: 'Dynamique, fort',
     origin: 'Guido van Rossum',
-    essence: 'Une syntaxe lisible, omniprésente en calcul scientifique et en automatisation.',
+    essence: 'Une syntaxe lisible ; très utilisé en calcul scientifique et pour automatiser.',
   },
   {
     id: 'javascript',
@@ -53,7 +53,7 @@ export const languages = [
     paradigm: 'Multi-paradigme, événementiel, prototypes',
     typing: 'Dynamique, faible',
     origin: 'Brendan Eich, Netscape',
-    essence: "Le langage du navigateur, et côté serveur avec Node.js — l’environnement de Baileys.",
+    essence: 'Le langage du navigateur, et du serveur avec Node.js, sur lequel tourne Baileys.',
   },
   {
     id: 'html',
@@ -65,7 +65,7 @@ export const languages = [
     paradigm: 'Déclaratif — structure du document',
     typing: '—',
     origin: 'Tim Berners-Lee, CERN',
-    essence: 'La structure et le sens du contenu : titres, paragraphes, liens, médias.',
+    essence: 'La structure d’une page : titres, paragraphes, liens.',
   },
   {
     id: 'css',
@@ -77,7 +77,7 @@ export const languages = [
     paradigm: 'Déclaratif — présentation',
     typing: '—',
     origin: 'Håkon Wium Lie, Bert Bos (W3C)',
-    essence: 'La mise en forme : typographie, couleurs, grilles, animations.',
+    essence: 'La mise en forme : caractères, couleurs, mise en page.',
   },
 ];
 
@@ -95,25 +95,25 @@ export const domains = [
   {
     id: 'bots',
     title: 'Bots de messagerie',
-    text: 'Conception de bots pour WhatsApp, avec la bibliothèque Baileys, et pour Telegram.',
+    text: 'Pour WhatsApp, avec Baileys, et pour Telegram.',
     proof: ['bots-whatsapp', 'bots-telegram', 'kewaa'],
   },
   {
     id: 'automatisation',
     title: 'Automatisation',
-    text: 'Faire exécuter par des programmes des tâches répétitives ou complexes, à partir de messages ou d’instructions.',
+    text: 'Des programmes qui exécutent des tâches à partir d’un message ou d’une instruction.',
     proof: ['kewaa', 'agent-ia'],
   },
   {
     id: 'ia',
     title: 'Intelligence artificielle',
-    text: 'Un agent autonome qui interprète des instructions en langage naturel et agit sur une machine.',
+    text: 'Un agent qui comprend une instruction écrite et agit sur une machine.',
     proof: ['agent-ia'],
   },
   {
     id: 'vps',
     title: 'Déploiement sur VPS',
-    text: 'Mise en service d’un agent sur un serveur privé virtuel, pour un fonctionnement distant et continu.',
+    text: 'L’agent tourne sur un serveur privé virtuel, à distance.',
     proof: ['agent-ia'],
   },
 ];
@@ -205,7 +205,7 @@ document.querySelector('#resultat').textContent = racine.toFixed(12);`,
     code: `.calcul {
   display: grid;
   gap: 0.5rem;
-  font-family: "JetBrains Mono", monospace;
+  font-family: "Courier Prime", monospace;
 }
 
 .calcul output {
