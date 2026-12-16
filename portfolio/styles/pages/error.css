@@ -1,1 +1,93 @@
-/* pages/error.css */
+/* ==========================================================================
+   pages/error.css — 404
+   ========================================================================== */
+
+.error {
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding-top: clamp(7rem, 14vh, 10rem);
+  padding-bottom: clamp(3rem, 8vh, 6rem);
+}
+
+.error__path code {
+  font-family: var(--font-mono);
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.error__code {
+  display: flex;
+  justify-content: space-between;
+  margin-block: clamp(1.5rem, 4vh, 3rem);
+  font-size: clamp(7rem, 30vw, 30rem);
+  font-variation-settings: 'wdth' 125, 'wght' 800;
+  line-height: 0.78;
+  letter-spacing: -0.06em;
+}
+
+.error__digit--zero {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--accent);
+  font-variation-settings: 'wdth' 62, 'wght' 100;
+}
+
+html.motion-ok .error__digit--zero {
+  animation: error-breathe 3.6s ease-in-out infinite;
+}
+
+@keyframes error-breathe {
+  50% {
+    font-variation-settings: 'wdth' 125, 'wght' 100;
+  }
+}
+
+.error__body {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: 2rem var(--gutter);
+  align-items: end;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line-strong);
+}
+
+.error__body h1 {
+  display: grid;
+  font-size: clamp(2.2rem, 4.8vw, 5.4rem);
+}
+
+.error__body h1 em {
+  color: var(--accent);
+}
+
+.error__side {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.error-suggest {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.error-suggest__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: var(--fs-h4);
+  font-variation-settings: 'wdth' 110, 'wght' 620;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.25em;
+}
+
+.error-suggest__link svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (max-width: 48em) {
+  .error__body {
+    grid-template-columns: 1fr;
+  }
+}

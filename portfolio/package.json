@@ -1,0 +1,15 @@
+{
+  "name": "warren-lionel-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio de WARREN LIONEL® — HTML, CSS et JavaScript natifs (modules ES), GSAP, ScrollTrigger, Lenis.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node tools/serve.mjs 4173",
+    "sync": "node tools/sync.mjs",
+    "assets": "node tools/build-assets.mjs"
+  }
+}

@@ -33,6 +33,7 @@ const pageModules = {
   experience: () => import('./scripts/timeline.js'),
   contact: () => import('./scripts/contact.js'),
   lab: () => import('./scripts/lab.js'),
+  error: () => import('./scripts/error.js'),
 };
 
 function applyTheme() {

@@ -1,0 +1,6 @@
+# Development-only files — not deployed
+tools/
+PROGRESS.md
+node_modules/
+*.zip
+.DS_Store
