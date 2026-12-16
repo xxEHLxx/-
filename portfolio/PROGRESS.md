@@ -12,12 +12,10 @@ Branche : claude/magical-mccarthy-u6mkyz · dossier : portfolio/
 - pages/project.html + project-detail.js/css (moteur études de cas, erreurs) — validé sur sillon
 - tools/ : sync.mjs (SEO/sitemap/robots), serve.mjs (serveur local)
 
+## Fait aussi
+- about, experience, contact, lab, 404, vercel.json, package.json, .vercelignore, build-assets (PNG générés)
+- Tests Playwright complets : ALL CHECKS PASSED (commit ab35f93)
+
 ## À faire
-3. pages/about.html + scripts/about.js + about.css
-4. pages/experience.html + scripts/timeline.js + experience.css
-5. pages/contact.html + scripts/contact.js + contact.css
-6. pages/lab.html + scripts/lab.js + lab.css
-7. 404.html + error.css
-8. vercel.json, package.json, .vercelignore, robots/sitemap (npm run sync)
-9. tools/build-assets.mjs : covers SVG statiques, OG PNG, favicons PNG
-10. Tests Playwright (desktop/mobile/reduced motion/no errors), README guide, ZIP, suppression de ce fichier
+11. README.md (guide), audit contenu (secrets / infos privées / mentions interdites)
+12. Supprimer ce fichier, ZIP propre (portfolio/../warren-lionel-portfolio.zip), commit + push, rapport en français
