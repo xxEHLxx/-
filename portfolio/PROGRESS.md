@@ -7,12 +7,12 @@ Branche : claude/magical-mccarthy-u6mkyz · dossier : portfolio/
 - styles/ : tokens, reset, typography, layout, components, animations, responsive, pages/home.css
 - scripts/ : utilities, accessibility, scroll, navigation, menu, transitions, preloader, cursor,
   animations, interactions, forms, covers, components, home ; app.js ; app.css
-- index.html (validé visuellement : hero OK)
+- index.html (validé visuellement)
+- pages/projects.html + projects.js/css (filtres, index, état vide) — validé
+- pages/project.html + project-detail.js/css (moteur études de cas, erreurs) — validé sur sillon
 - tools/ : sync.mjs (SEO/sitemap/robots), serve.mjs (serveur local)
 
 ## À faire
-1. pages/projects.html + scripts/projects.js + styles/pages/projects.css (filtres)
-2. pages/project.html + scripts/project-detail.js + styles/pages/project.css (moteur études de cas, erreurs slug)
 3. pages/about.html + scripts/about.js + about.css
 4. pages/experience.html + scripts/timeline.js + experience.css
 5. pages/contact.html + scripts/contact.js + contact.css

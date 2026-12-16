@@ -181,9 +181,9 @@ function bindDraw(svg) {
   });
   gsap.to(paths, {
     strokeDashoffset: 0,
-    duration: 1.8,
+    duration: 1.4,
     ease: 'power3.inOut',
-    stagger: 0.04,
+    stagger: { amount: Math.min(0.8, paths.length * 0.04) },
     scrollTrigger: { trigger: svg, start: 'top 85%', once: true },
   });
 }

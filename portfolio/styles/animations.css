@@ -84,9 +84,11 @@
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
-  /* room for descenders and wide glyph overshoot */
-  padding-bottom: 0.06em;
-  margin-bottom: -0.06em;
+  /* room for accents (É, À), descenders and wide glyph overshoot */
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
   padding-right: 0.02em;
   margin-right: -0.02em;
 }

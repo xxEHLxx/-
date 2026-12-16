@@ -737,7 +737,7 @@ html:not(.motion-ok) .approach__step {
 }
 
 .cta__title {
-  font-size: clamp(2.5rem, 6.2vw, 7rem);
+  font-size: clamp(2rem, 3.9vw, 5.6rem);
   font-variation-settings: 'wdth' 125, 'wght' 780;
   font-weight: 780;
   line-height: 0.86;

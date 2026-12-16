@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- seo:start -->
+    <title>Étude de cas — WARREN LIONEL®</title>
+    <meta name="description" content="Étude de cas détaillée : contexte, problème, architecture, décisions techniques et contribution.">
+    <link rel="canonical" href="https://warren-lionel.vercel.app/pages/project.html">
+    <meta name="author" content="WARREN LIONEL®">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="WARREN LIONEL®">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Étude de cas — WARREN LIONEL®">
+    <meta property="og:description" content="Étude de cas détaillée : contexte, problème, architecture, décisions techniques et contribution.">
+    <meta property="og:url" content="https://warren-lionel.vercel.app/pages/project.html">
+    <meta property="og:image" content="https://warren-lionel.vercel.app/assets/images/interface/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="WARREN LIONEL® — I build digital experiences, systems and products">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Étude de cas — WARREN LIONEL®">
+    <meta name="twitter:description" content="Étude de cas détaillée : contexte, problème, architecture, décisions techniques et contribution.">
+    <meta name="twitter:image" content="https://warren-lionel.vercel.app/assets/images/interface/og-default.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://warren-lionel.vercel.app/#website","url":"https://warren-lionel.vercel.app/","name":"WARREN LIONEL®","inLanguage":"fr","publisher":{"@id":"https://warren-lionel.vercel.app/#person"}},{"@type":"WebPage","@id":"https://warren-lionel.vercel.app/pages/project.html#webpage","url":"https://warren-lionel.vercel.app/pages/project.html","name":"Étude de cas — WARREN LIONEL®","description":"Étude de cas détaillée : contexte, problème, architecture, décisions techniques et contribution.","inLanguage":"fr","isPartOf":{"@id":"https://warren-lionel.vercel.app/#website"}}]}</script>
+    <!-- seo:end -->
+    <meta name="theme-color" content="#0b0b0c">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="preload" href="/assets/fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/jetbrains-mono-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/app.css">
+    <script>
+      (function (d, w) {
+        var h = d.documentElement;
+        h.classList.remove('no-js');
+        h.classList.add('js');
+        try {
+          var reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('wl-motion') === 'reduced';
+          if (reduced) { h.classList.add('motion-reduced'); return; }
+          h.classList.add('motion-ok');
+          var s = w.sessionStorage;
+          if (s.getItem('wl-transit') === '1') h.classList.add('is-arriving');
+          else if (h.hasAttribute('data-preloader') && !s.getItem('wl-preloaded')) h.classList.add('is-preloading');
+        } catch (e) {}
+      })(document, window);
+    </script>
+    <script src="/vendor/gsap.min.js" defer></script>
+    <script src="/vendor/ScrollTrigger.min.js" defer></script>
+    <script src="/vendor/lenis.min.js" defer></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body data-page="project">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header" data-component="header"></header>
+    <noscript>
+      <nav class="noscript-nav" aria-label="Navigation principale">
+        <a href="/">Index</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">Approche</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
+      </nav>
+      <p class="shell" style="padding-block:6rem">Les études de cas sont générées à partir des données du projet et nécessitent JavaScript. <a class="link" href="/pages/projects.html">Retour au catalogue</a>.</p>
+    </noscript>
+
+    <main id="main">
+      <div class="case" data-case aria-busy="true">
+        <div class="case-skeleton shell" aria-hidden="true">
+          <div class="skeleton skeleton--line" style="width:30%"></div>
+          <div class="skeleton skeleton--title" style="margin-top:3rem"></div>
+          <div class="skeleton skeleton--title" style="width:45%;margin-top:1rem"></div>
+          <div class="skeleton skeleton--line" style="width:55%;margin-top:2rem"></div>
+          <div class="skeleton skeleton--media"></div>
+        </div>
+        <p class="sr-only" role="status">Chargement de l’étude de cas…</p>
+      </div>
+    </main>
+
+    <footer class="site-footer" data-component="footer"></footer>
+    <div class="grain" aria-hidden="true"></div>
+  </body>
+</html>
