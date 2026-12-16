@@ -1,0 +1,15 @@
+{
+  "name": "exauce-hardy-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio d'Exaucé Hardy — site statique multipage, HTML/CSS/JS natifs.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs"
+  }
+}
