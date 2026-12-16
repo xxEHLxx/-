@@ -87,7 +87,7 @@ export const projects = [
     kicker: 'Agents IA, WhatsApp',
     tags: ['ia', 'automatisation'],
     url: 'https://kewaa.site',
-    summary: 'Une plateforme gabonaise d’agents IA qui travaillent sur WhatsApp.',
+    summary: 'Une plateforme congolaise (Congo-Brazzaville) d’agents IA qui travaillent sur WhatsApp.',
     objective: 'Permettre à chacun de trouver un agent IA, de l’adopter et de le configurer pour qu’il travaille sur WhatsApp.',
     description: [
       'KEWAA est une plateforme d’agents IA. Chaque agent a un nom, un visage et un métier ; il travaille pour la personne qui l’a adopté, sur WhatsApp.',
@@ -97,7 +97,7 @@ export const projects = [
     sheet: [
       ['Type', 'Plateforme d’agents IA'],
       ['Canal', 'WhatsApp'],
-      ['Origine', 'Gabon'],
+      ['Origine', 'Congo-Brazzaville'],
       ['En ligne', '<a href="https://kewaa.site">kewaa.site</a>'],
     ],
     reference: {
