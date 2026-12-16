@@ -83,6 +83,7 @@
 .split-mask {
   display: inline-block;
   overflow: hidden;
+  white-space: nowrap;
   vertical-align: top;
   /* room for accents (É, À), descenders and wide glyph overshoot */
   padding-top: 0.14em;

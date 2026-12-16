@@ -1,1 +1,329 @@
-/* pages/experience.css */
+/* ==========================================================================
+   pages/experience.css — technical trajectory
+   ========================================================================== */
+
+.xp-head__title {
+  display: grid;
+}
+
+.xp-head__serif {
+  justify-self: end;
+  margin-top: -0.1em;
+  padding-right: 6%;
+  color: var(--accent);
+  font-size: 0.8em;
+}
+
+.xp-head__intro {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.25rem var(--gutter);
+  margin-top: clamp(2rem, 5vw, 4rem);
+}
+
+.xp-head__intro .t-lead {
+  grid-column: 1 / 7;
+}
+
+.xp-head__intro .t-meta {
+  grid-column: 8 / -1;
+  align-self: end;
+  max-width: 48ch;
+}
+
+.xp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gutter);
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+
+.xp-stats > div {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-strong);
+}
+
+.xp-stats__n {
+  font-size: clamp(2.6rem, 6vw, 6rem);
+  font-variation-settings: 'wdth' 125, 'wght' 780;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+
+.xp-filters {
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+/* Timeline ---------------------------------------------------------------------- */
+
+.xp-spine-wrap {
+  position: relative;
+}
+
+.xp-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(25% + var(--gutter) / 2);
+  width: 1px;
+  background: var(--line-strong);
+}
+
+.xp-spine span {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: top;
+}
+
+html:not(.motion-ok) .xp-spine span {
+  display: none;
+}
+
+.xp-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  gap: 1.5rem calc(var(--gutter) * 2 + 1.5rem);
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  border-bottom: 1px solid var(--line);
+}
+
+.xp-item__node {
+  position: absolute;
+  top: calc(clamp(2.5rem, 5vw, 4.5rem) + 0.35rem);
+  left: calc(25% + var(--gutter) / 2 - 7px);
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  transition: background var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+
+.xp-item.is-current .xp-item__node {
+  background: var(--accent);
+  transform: scale(1.3);
+}
+
+.xp-item__meta {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.xp-item__project svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.xp-item__body {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 54rem;
+}
+
+.xp-item__title {
+  font-size: clamp(1.8rem, 3.6vw, 3.6rem);
+  font-variation-settings: 'wdth' 125, 'wght' 740;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.xp-item.is-current .xp-item__title {
+  color: var(--accent);
+}
+
+.xp-item__summary {
+  max-width: 54ch;
+  font-size: var(--fs-lead);
+  line-height: 1.35;
+}
+
+.xp-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.xp-steps li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--accent);
+  font-size: var(--fs-small);
+}
+
+.xp-steps li + li::before {
+  content: '→';
+  margin-right: 0.5rem;
+  color: var(--accent);
+}
+
+.xp-item__learned ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--gutter);
+  margin-top: 0.5rem;
+}
+
+.xp-item__learned li {
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-small);
+}
+
+/* Matrix ---------------------------------------------------------------------- */
+
+.xp-matrix__title {
+  max-width: 16ch;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.xp-matrix__title em {
+  color: var(--accent-ink);
+}
+
+.xp-matrix__scroll {
+  overflow-x: auto;
+}
+
+.matrix {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+
+.matrix th,
+.matrix td {
+  padding: 0.75rem 0.6rem;
+  border-bottom: 1px solid var(--line-strong);
+  text-align: center;
+  transition: background var(--dur-fast) linear;
+}
+
+.matrix thead th {
+  vertical-align: bottom;
+  border-bottom: 1px solid var(--fg);
+}
+
+.matrix th[scope='row'],
+.matrix thead th:first-child {
+  text-align: left;
+  font-variation-settings: 'wdth' 110, 'wght' 600;
+}
+
+.matrix__project a {
+  font-variation-settings: 'wdth' 125, 'wght' 740;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+.matrix__project a:hover {
+  color: var(--accent-ink);
+}
+
+.matrix__dot {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.matrix tbody tr:hover th,
+.matrix tbody tr:hover td,
+.matrix .is-col {
+  background: var(--paper-deep);
+}
+
+.matrix__total {
+  font-weight: 600;
+}
+
+/* Outro ------------------------------------------------------------------------------ */
+
+.xp-outro__grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.xp-outro__grid .t-h2 {
+  max-width: 14ch;
+}
+
+.xp-outro__grid em {
+  color: var(--accent);
+}
+
+/* Responsive ------------------------------------------------------------------- */
+
+@media (max-width: 62em) {
+  .xp-head__intro .t-lead,
+  .xp-head__intro .t-meta {
+    grid-column: 1 / -1;
+  }
+
+  .xp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.5rem;
+  }
+
+  .xp-spine {
+    left: 7px;
+  }
+
+  .xp-item {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding-left: 2.25rem;
+  }
+
+  .xp-item__node {
+    left: 0;
+  }
+
+  .xp-item__meta {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 48em) {
+  .xp-head__serif {
+    justify-self: start;
+    padding-right: 0;
+  }
+
+  .xp-item__meta {
+    grid-auto-flow: row;
+    gap: 0.4rem;
+  }
+
+  .xp-item__learned ul {
+    grid-template-columns: 1fr;
+  }
+
+  .xp-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(var(--margin) * -1);
+    padding-inline: var(--margin);
+    scrollbar-width: none;
+  }
+
+  .xp-filters .filter {
+    flex: none;
+  }
+}
