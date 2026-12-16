@@ -1,14 +1,14 @@
 /**
- * Réalisations d'Exaucé Hardy.
+ * Réalisations d’Exaucé Hardy.
  *
  * Règle éditoriale : seules les informations confirmées figurent ici.
- * Un champ absent n'est simplement pas affiché — rien n'est extrapolé.
+ * Un champ absent n’est simplement pas affiché — rien n’est extrapolé.
  *
  * Champs :
- *  slug         identifiant d'URL (/projets/<slug>)
+ *  slug         identifiant d’URL (/projets/<slug>)
  *  title        nom du projet
  *  kicker       ligne de surtitre
- *  hue          couleur d'identité du projet (utilisée en accent local)
+ *  hue          couleur d’identité du projet (utilisée en accent local)
  *  tags         catégories de filtrage de la galerie
  *  summary      résumé court (cartes, métadonnées)
  *  objective    objectif du projet (facultatif)
@@ -39,13 +39,13 @@ export const projects = [
     summary:
       "Un agent autonome déployé sur VPS, qui transforme des instructions en langage naturel en actions concrètes sur une machine.",
     objective:
-      "Confier une tâche par une simple phrase, et laisser l'agent la traduire en opérations réelles : contrôle de l'ordinateur, gestion de fichiers, exécution de commandes, automatisation.",
+      "Confier une tâche par une simple phrase, et laisser l’agent la traduire en opérations réelles : contrôle de l’ordinateur, gestion de fichiers, exécution de commandes, automatisation.",
     description: [
-      "L'agent est déployé sur un serveur privé virtuel (VPS). Il reçoit des instructions formulées en langage naturel et agit directement sur la machine : il peut contrôler l'ordinateur, gérer des fichiers, exécuter des commandes et automatiser des tâches.",
-      "L'interface n'est plus un menu ni une suite de commandes à mémoriser : c'est une phrase. Le projet réunit deux sujets qui traversent le travail d'Exaucé — l'automatisation et l'intelligence artificielle.",
+      "L’agent est déployé sur un serveur privé virtuel (VPS). Il reçoit des instructions formulées en langage naturel et agit directement sur la machine : il peut contrôler l’ordinateur, gérer des fichiers, exécuter des commandes et automatiser des tâches.",
+      "L’interface n’est plus un menu ni une suite de commandes à mémoriser : c’est une phrase. Le projet réunit deux sujets qui traversent le travail d’Exaucé — l’automatisation et l’intelligence artificielle.",
     ],
     facts: [
-      { label: 'Contrôle', text: "Pilotage d'un ordinateur" },
+      { label: 'Contrôle', text: "Pilotage d’un ordinateur" },
       { label: 'Fichiers', text: 'Gestion de fichiers' },
       { label: 'Commandes', text: 'Exécution de commandes' },
       { label: 'Tâches', text: 'Automatisation de tâches' },
@@ -78,15 +78,15 @@ export const projects = [
     objective: 'Concevoir une plateforme numérique dédiée à la musique.',
     description: [
       "Sillon est un projet de plateforme musicale numérique imaginé par Exaucé.",
-      "Son nom évoque le sillon du disque : la spirale gravée dans laquelle le son est physiquement inscrit. C'est cette image — une onde devenue trace — qui inspire la direction visuelle de cette présentation.",
+      "Son nom évoque le sillon du disque : la spirale gravée dans laquelle le son est physiquement inscrit. C’est cette image — une onde devenue trace — qui inspire la direction visuelle de cette présentation.",
     ],
     sheet: [
       ['Type', 'Plateforme numérique'],
       ['Domaine', 'Musique'],
     ],
     reference: {
-      title: "De l'onde au sillon",
-      text: "Sur un disque vinyle, le signal sonore est inscrit sous la forme d'une modulation mécanique du sillon. En le parcourant, la pointe de lecture convertit ces ondulations en vibrations, puis en signal électrique : une illustration très concrète du lien entre onde et signal.",
+      title: "De l’onde au sillon",
+      text: "Sur un disque vinyle, le signal sonore est inscrit sous la forme d’une modulation mécanique du sillon. En le parcourant, la pointe de lecture convertit ces ondulations en vibrations, puis en signal électrique : une illustration très concrète du lien entre onde et signal.",
     },
     visual: 'sillon',
     layout: 'groove',
@@ -98,10 +98,10 @@ export const projects = [
     kicker: 'Automatisation · Bots WhatsApp',
     hue: '#C6F432',
     tags: ['automatisation'],
-    summary: "Projet consacré à l'automatisation et aux bots WhatsApp.",
-    objective: "Appliquer l'automatisation à la messagerie WhatsApp, au moyen de bots.",
+    summary: "Projet consacré à l’automatisation et aux bots WhatsApp.",
+    objective: "Appliquer l’automatisation à la messagerie WhatsApp, au moyen de bots.",
     description: [
-      "KEWAA est un projet lié à l'automatisation et aux bots WhatsApp.",
+      "KEWAA est un projet lié à l’automatisation et aux bots WhatsApp.",
       "Il est présenté ici comme une réalisation à part entière, séparément de la série de bots WhatsApp développés avec Baileys.",
     ],
     sheet: [
@@ -110,8 +110,8 @@ export const projects = [
       ['Domaines', 'Automatisation, bots'],
     ],
     reference: {
-      title: "Qu'est-ce qu'un bot de messagerie ?",
-      text: "Un programme qui reçoit des messages, les interprète et déclenche une réponse ou une action de manière automatique, selon une logique définie à l'avance. Le bot devient alors une interface d'automatisation intégrée à une conversation.",
+      title: "Qu’est-ce qu’un bot de messagerie ?",
+      text: "Un programme qui reçoit des messages, les interprète et déclenche une réponse ou une action de manière automatique, selon une logique définie à l’avance. Le bot devient alors une interface d’automatisation intégrée à une conversation.",
     },
     visual: 'kewaa',
     layout: 'flow',
@@ -126,7 +126,7 @@ export const projects = [
     summary: 'Différents bots WhatsApp développés avec la bibliothèque Baileys.',
     objective: 'Automatiser des interactions sur WhatsApp à l’aide de bots programmés.',
     description: [
-      "Exaucé a développé plusieurs bots WhatsApp en s'appuyant sur Baileys.",
+      "Exaucé a développé plusieurs bots WhatsApp en s’appuyant sur Baileys.",
       "Baileys est une bibliothèque open source pour Node.js qui permet de communiquer avec WhatsApp Web directement, par une connexion WebSocket, sans piloter de navigateur. Elle prend en charge le mode multi-appareil de WhatsApp.",
     ],
     facts: [
@@ -142,7 +142,7 @@ export const projects = [
     ],
     reference: {
       title: 'Baileys en une phrase',
-      text: "Plutôt que d'automatiser un navigateur, Baileys implémente le protocole de WhatsApp Web : le programme se connecte comme un appareil lié, reçoit les événements (messages, statuts…) et peut y répondre par code.",
+      text: "Plutôt que d’automatiser un navigateur, Baileys implémente le protocole de WhatsApp Web : le programme se connecte comme un appareil lié, reçoit les événements (messages, statuts…) et peut y répondre par code.",
     },
     visual: 'whatsapp',
     layout: 'stream',
@@ -158,7 +158,7 @@ export const projects = [
     objective: 'Étendre le travail d’automatisation à une seconde plateforme de messagerie : Telegram.',
     description: [
       'En parallèle de ses bots WhatsApp, Exaucé a développé des bots pour Telegram.',
-      "Il s'agit d'une série distincte : autre plateforme, autre écosystème, même intérêt pour les programmes qui dialoguent et automatisent.",
+      "Il s’agit d’une série distincte : autre plateforme, autre écosystème, même intérêt pour les programmes qui dialoguent et automatisent.",
     ],
     sheet: [
       ['Type', 'Série de bots'],
@@ -180,8 +180,8 @@ export const projects = [
     tags: ['medias'],
     summary: 'Un projet indépendant, consacré à la télévision sur protocole IP.',
     description: [
-      "IPTV est un projet distinct des autres réalisations d'Exaucé.",
-      "Cette page s'en tient volontairement aux informations disponibles : son nom et son domaine, la diffusion de télévision par les réseaux IP.",
+      "IPTV est un projet distinct des autres réalisations d’Exaucé.",
+      "Cette page s’en tient volontairement aux informations disponibles : son nom et son domaine, la diffusion de télévision par les réseaux IP.",
     ],
     sheet: [
       ['Type', 'Projet indépendant'],
@@ -189,7 +189,7 @@ export const projects = [
     ],
     reference: {
       title: 'IPTV : de quoi parle-t-on ?',
-      text: "L'IPTV (Internet Protocol Television) désigne la diffusion de contenus télévisuels à travers des réseaux utilisant le protocole IP, plutôt que par voie hertzienne, satellite ou câble traditionnel. Le flux vidéo y circule en paquets, comme n'importe quelle autre donnée.",
+      text: "L’IPTV (Internet Protocol Television) désigne la diffusion de contenus télévisuels à travers des réseaux utilisant le protocole IP, plutôt que par voie hertzienne, satellite ou câble traditionnel. Le flux vidéo y circule en paquets, comme n’importe quelle autre donnée.",
     },
     visual: 'iptv',
     layout: 'signal',

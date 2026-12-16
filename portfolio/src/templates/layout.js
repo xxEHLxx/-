@@ -5,7 +5,7 @@ import { icons, monogram } from '../components/icons.js';
 export const esc = (s = '') =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Courbe de Lissajous (3:2) — signature graphique de l'introduction. */
+/** Courbe de Lissajous (3:2) — signature graphique de l’introduction. */
 function lissajous() {
   let d = '';
   const n = 360;
@@ -18,7 +18,7 @@ function lissajous() {
   return d;
 }
 
-/** Bouton/lien à texte roulant : deux copies du libellé glissent l'une sur l'autre. */
+/** Bouton/lien à texte roulant : deux copies du libellé glissent l’une sur l’autre. */
 export const rollText = (label) =>
   `<span class="roll" data-roll><span class="roll__inner"><span class="roll__a">${label}</span><span class="roll__b" aria-hidden="true">${label}</span></span></span>`;
 
@@ -69,7 +69,7 @@ function footer(hideCta = false) {
     <h2 class="footer__title" data-split>Une idée, une question&#8239;? <em>Écrire à Exaucé.</em></h2>
     <div class="footer__actions" data-reveal>
       <a class="footer__mail" href="mailto:${site.email}" data-cursor="Écrire"><span class="footer__mail-text">${site.email}</span>${icons.arrowUpRight()}</a>
-      <button class="btn btn--ghost" type="button" data-copy="${site.email}">${rollText("Copier l'adresse")}<span class="btn__icon">${icons.copy()}</span></button>
+      <button class="btn btn--ghost" type="button" data-copy="${site.email}">${rollText("Copier l’adresse")}<span class="btn__icon">${icons.copy()}</span></button>
     </div>
   </div>`}
   <div class="footer__grid wrap">
@@ -128,7 +128,7 @@ function intro() {
  */
 export function layout(o) {
   const url = o.baseUrl + (o.path === '/' ? '/' : o.path);
-  const og = o.baseUrl + (o.ogImage || '/assets/img/og/og-default.png');
+  const og = o.baseUrl + (o.ogImage || '/assets/img/og/og-default.jpg');
   const v = o.version;
   const ld = (o.jsonLd || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('\n');
   return `<!doctype html>
@@ -189,7 +189,7 @@ ${header(o.navPath)}
 ${o.body}
 </main>
 ${footer(o.hideFooterCta)}
-<div class="cursor" data-cursor-el aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"><span class="cursor__label" data-cursor-label></span></span></div>
+<div class="cursor is-hidden" data-cursor-el aria-hidden="true"><span class="cursor__dot"></span><span class="cursor__ring"><span class="cursor__label" data-cursor-label></span></span></div>
 <div class="toast mono" data-toast role="status" aria-live="polite"></div>
 </body>
 </html>`;

@@ -19,7 +19,7 @@ export const sectionHead = ({ index, label, title, link }) => `
   ${link ? `<a class="s-head__link link-arrow" href="${link.href}" data-reveal>${link.label}${icons.arrowRight()}</a>` : ''}
 </header>`;
 
-/** Cadre visuel d'un projet, avec la mention de nature du visuel. */
+/** Cadre visuel d’un projet, avec la mention de nature du visuel. */
 export const visualFrame = (p, { badge = true, cls = '' } = {}) => `
 <div class="pv-frame ${cls}" style="--p:${p.hue}">
   <div class="pv-frame__inner" aria-hidden="true">${projectVisual(p.visual)}</div>

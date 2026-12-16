@@ -8,7 +8,7 @@ import { pageHero, sectionHead } from '../templates/partials.js';
 /* ——— Géométrie de la carte des langages (desktop : années en abscisse ; mobile : en ordonnée) ——— */
 const Y0 = 1968, Y1 = 2000;
 const D = { w: 1000, h: 520, x0: 90, x1: 930, bands: [410, 260, 110] };
-const M = { w: 400, h: 760, y0: 70, y1: 700, bands: [80, 200, 320] };
+const M = { w: 400, h: 760, y0: 70, y1: 700, bands: [104, 218, 326] };
 const pos = (l) => {
   const t = (l.year - Y0) / (Y1 - Y0);
   return {
@@ -41,7 +41,7 @@ function chartSvg(mode) {
       grid += `<path class="lmap__tick" d="M${f1(x)} 40V470"/><text class="lmap__year" x="${f1(x)}" y="500" text-anchor="middle">${y}</text>`;
     } else {
       const yy = M.y0 + t * (M.y1 - M.y0);
-      grid += `<path class="lmap__tick" d="M30 ${f1(yy)}H370"/><text class="lmap__year" x="24" y="${f1(yy + 4)}" text-anchor="end">${y}</text>`;
+      grid += `<path class="lmap__tick" d="M50 ${f1(yy)}H380"/><text class="lmap__year" x="44" y="${f1(yy + 4)}" text-anchor="end">${y}</text>`;
     }
   }
   const bandLabels = ['Proche de la machine', 'Haut niveau', 'Web déclaratif'];
@@ -82,7 +82,7 @@ const map = () => `
         ${languages
           .map((l) => {
             const p = byId[l.id];
-            return `<button type="button" class="lnode lnode--b${l.band}" data-lang="${l.id}" aria-pressed="${l.id === 'c'}" aria-controls="langage-${l.id}" style="--dx:${f1((p.dx / D.w) * 100)}%;--dy:${f1((p.dy / D.h) * 100)}%;--mx:${f1((p.mx / M.w) * 100)}%;--my:${f1((p.my / M.h) * 100)}%"><span class="lnode__dot" aria-hidden="true"></span><span class="lnode__name">${l.name}</span><span class="lnode__year mono">${l.year}</span></button>`;
+            return `<button type="button" class="lnode lnode--b${l.band}${l.id === 'python' ? ' lnode--flip' : ''}" data-lang="${l.id}" aria-pressed="${l.id === 'c'}" aria-controls="langage-${l.id}" style="--dx:${f1((p.dx / D.w) * 100)}%;--dy:${f1((p.dy / D.h) * 100)}%;--mx:${f1((p.mx / M.w) * 100)}%;--my:${f1((p.my / M.h) * 100)}%"><span class="lnode__dot" aria-hidden="true"></span><span class="lnode__name">${l.name}</span><span class="lnode__year mono">${l.year}</span></button>`;
           })
           .join('')}
       </div>

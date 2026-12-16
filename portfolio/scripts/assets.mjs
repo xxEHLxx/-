@@ -126,10 +126,10 @@ const shoot = async (html, file) => {
   await page.setContent(html, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
-  await writeFile(join(pub, 'assets/img/og', file), await page.screenshot({ type: 'png' }));
+  await writeFile(join(pub, 'assets/img/og', file), await page.screenshot({ type: 'jpeg', quality: 86 }));
 };
-await shoot(ogDefault(), 'og-default.png');
-for (const p of projects) await shoot(ogProject(p), `og-${p.slug}.png`);
+await shoot(ogDefault(), 'og-default.jpg');
+for (const p of projects) await shoot(ogProject(p), `og-${p.slug}.jpg`);
 
 await browser.close();
 console.log('✓ icônes et images de partage générées');

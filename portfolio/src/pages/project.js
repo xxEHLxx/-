@@ -30,7 +30,7 @@ const showcases = {
   <p class="p-show__note mono">Séquence fictive à visée explicative — les capacités illustrées (commandes, fichiers, automatisation) sont celles de l’agent.</p>
 </section>`,
 
-  /** Sillon : expérience interactive sur la modulation d'un sillon. */
+  /** Sillon : expérience interactive sur la modulation d’un sillon. */
   groove: () => `
 <section class="p-show p-show--groove" data-reveal data-groove>
   <h2 class="p-h mono">Expérience</h2>
@@ -54,7 +54,7 @@ const showcases = {
   </div>
 </section>`,
 
-  /** KEWAA : schéma de principe d'un flux d'automatisation. */
+  /** KEWAA : schéma de principe d’un flux d’automatisation. */
   flow: () => `
 <section class="p-show p-show--flow" data-reveal>
   <h2 class="p-h mono">Schéma de principe</h2>
@@ -192,7 +192,7 @@ export const projectPages = projects.map((p) => ({
   title: `${p.title} — Projet — ${site.name}`,
   description: `${p.title} : ${p.summary}`,
   style: `--p:${p.hue}`,
-  ogImage: `/assets/img/og/og-${p.slug}.png`,
+  ogImage: `/assets/img/og/og-${p.slug}.jpg`,
   ogAlt: `${p.title} — visuel conceptuel`,
   ogType: 'article',
   project: p,

@@ -37,7 +37,7 @@ const hero = () => `
       </a>
     </div>
   </div>
-  <p class="hero__legend mono" aria-hidden="true" data-hero-item>Fig. 0 — Lignes de champ de deux charges. Le curseur agit comme une troisième charge.</p>
+  <p class="hero__legend mono" aria-hidden="true" data-hero-item>Fig. 0 — Lignes de champ. Le curseur est une charge.</p>
 </section>`;
 
 const manifesto = () => `

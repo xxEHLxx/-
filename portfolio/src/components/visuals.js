@@ -33,7 +33,7 @@ export const varsToStyle = (markup) =>
     return `<${name}${rest} style="${styles.join(';')}"${selfClose}>`;
   });
 
-const wrap = (id, inner, { label, ratio = 'slice' } = {}) =>
+const wrap = (id, inner, { label, ratio = 'meet' } = {}) =>
   varsToStyle(`
 <svg class="pv pv--${id}" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid ${ratio}" role="img" aria-label="${label}" focusable="false">
   ${inner}

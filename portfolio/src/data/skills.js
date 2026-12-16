@@ -1,7 +1,7 @@
 /**
  * Langages et domaines.
  *
- * Aucun niveau, pourcentage ou note n'est attribué : les fiches décrivent
+ * Aucun niveau, pourcentage ou note n’est attribué : les fiches décrivent
  * les langages eux-mêmes (faits historiques et techniques), et les domaines
  * renvoient aux réalisations qui les attestent.
  */
@@ -29,7 +29,7 @@ export const languages = [
     paradigm: 'Multi-paradigme : procédural, objet, générique',
     typing: 'Statique',
     origin: 'Bjarne Stroustrup, Bell Labs',
-    essence: "L'abstraction sans renoncer au contrôle : classes, templates, bibliothèque standard.",
+    essence: "L’abstraction sans renoncer au contrôle : classes, templates, bibliothèque standard.",
   },
   {
     id: 'python',
@@ -53,7 +53,7 @@ export const languages = [
     paradigm: 'Multi-paradigme, événementiel, prototypes',
     typing: 'Dynamique, faible',
     origin: 'Brendan Eich, Netscape',
-    essence: "Le langage du navigateur, et côté serveur avec Node.js — l'environnement de Baileys.",
+    essence: "Le langage du navigateur, et côté serveur avec Node.js — l’environnement de Baileys.",
   },
   {
     id: 'html',
@@ -84,13 +84,13 @@ export const languages = [
 /** Relations techniques réelles entre les langages (pour le graphe). */
 export const relations = [
   { from: 'c', to: 'cpp', text: 'C++ est né comme une extension du langage C.' },
-  { from: 'c', to: 'python', text: "CPython, l'implémentation de référence de Python, est écrite en C." },
+  { from: 'c', to: 'python', text: "CPython, l’implémentation de référence de Python, est écrite en C." },
   { from: 'cpp', to: 'javascript', text: 'V8, le moteur JavaScript de Chrome et de Node.js, est écrit en C++.' },
   { from: 'html', to: 'css', text: 'CSS met en forme la structure décrite en HTML.' },
   { from: 'html', to: 'javascript', text: 'JavaScript lit et modifie le document HTML à travers le DOM.' },
 ];
 
-/** Domaines confirmés, chacun relié aux réalisations qui l'attestent. */
+/** Domaines confirmés, chacun relié aux réalisations qui l’attestent. */
 export const domains = [
   {
     id: 'bots',
