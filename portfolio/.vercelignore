@@ -4,3 +4,4 @@ PROGRESS.md
 node_modules/
 *.zip
 .DS_Store
+README.md
