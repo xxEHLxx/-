@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- seo:start -->
+    <title>Parcours — Lionel Melo</title>
+    <meta name="description" content="Les langages et les technologies que j’utilise, et les projets où je les ai mis en pratique.">
+    <link rel="canonical" href="https://lionelmelo.space/pages/experience.html">
+    <meta name="author" content="Lionel Melo">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Lionel Melo">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Parcours — Lionel Melo">
+    <meta property="og:description" content="Les langages et les technologies que j’utilise, et les projets où je les ai mis en pratique.">
+    <meta property="og:url" content="https://lionelmelo.space/pages/experience.html">
+    <meta property="og:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Lionel Melo — Développeur et créateur de projets numériques">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Parcours — Lionel Melo">
+    <meta name="twitter:description" content="Les langages et les technologies que j’utilise, et les projets où je les ai mis en pratique.">
+    <meta name="twitter:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lionelmelo.space/#website","url":"https://lionelmelo.space/","name":"Lionel Melo","inLanguage":"fr","publisher":{"@id":"https://lionelmelo.space/#person"}},{"@type":"WebPage","@id":"https://lionelmelo.space/pages/experience.html#webpage","url":"https://lionelmelo.space/pages/experience.html","name":"Parcours — Lionel Melo","description":"Les langages et les technologies que j’utilise, et les projets où je les ai mis en pratique.","inLanguage":"fr","isPartOf":{"@id":"https://lionelmelo.space/#website"}}]}</script>
+    <!-- seo:end -->
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/app.css">
+    <script>
+      (function (d, w) {
+        var h = d.documentElement;
+        h.classList.remove('no-js');
+        h.classList.add('js');
+        var reduced = false;
+        try {
+          reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('lm-motion') === 'reduced';
+        } catch (e) {}
+        h.classList.add(reduced ? 'motion-reduced' : 'motion-ok');
+        // Safety net: never keep content hidden if the scripts fail to start
+        w.setTimeout(function () {
+          if (!h.classList.contains('js-booted')) h.classList.remove('motion-ok');
+        }, 4000);
+      })(document, window);
+    </script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body data-page="experience">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header" data-component="header"></header>
+    <noscript>
+      <nav class="noscript-nav" aria-label="Navigation principale">
+        <a href="/">Accueil</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">À propos</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
+      </nav>
+    </noscript>
+
+    <main id="main">
+      <header class="page-head shell">
+        <p class="t-label">Parcours</p>
+        <h1>Langages et technologies</h1>
+        <p class="t-lead">Ce que j’utilise, et les projets où je l’ai mis en pratique. Pas de niveaux chiffrés&nbsp;: chaque technologie renvoie aux projets concernés.</p>
+      </header>
+
+      <section class="section section--line shell" aria-labelledby="lang-title">
+        <div class="section__head">
+          <h2 id="lang-title">Langages</h2>
+        </div>
+        <div class="lang-grid" data-languages></div>
+      </section>
+
+      <section class="section section--line shell" aria-labelledby="tech-title">
+        <div class="section__head">
+          <h2 id="tech-title">Technologies</h2>
+          <p>Regroupées par usage. Chaque nom de projet mène à sa page.</p>
+        </div>
+        <div class="stack-table" data-stacks></div>
+      </section>
+
+      <section class="section section--line shell" aria-labelledby="learn-title">
+        <div class="section__head">
+          <h2 id="learn-title">Ce que chaque projet m’a appris</h2>
+          <p>Classés par projet, pas par date.</p>
+        </div>
+        <ol class="lessons" role="list" data-lessons></ol>
+      </section>
+    </main>
+
+    <footer data-component="footer"></footer>
+  </body>
+</html>

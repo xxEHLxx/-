@@ -1,0 +1,15 @@
+{
+  "name": "lionel-melo-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Portfolio de Lionel Melo — HTML, CSS et JavaScript natifs (modules ES), sans framework ni dépendance.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node tools/serve.mjs 4173",
+    "sync": "node tools/sync.mjs",
+    "assets": "node tools/build-assets.mjs"
+  }
+}

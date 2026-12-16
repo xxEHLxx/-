@@ -1,0 +1,63 @@
+/* ==========================================================================
+   About
+   ========================================================================== */
+
+.about-head {
+  display: grid;
+  gap: var(--s-7);
+  align-items: end;
+}
+
+@media (min-width: 56em) {
+  .about-head:has(.about-photo:not([hidden])) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  }
+}
+
+.about-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+.principles {
+  display: grid;
+  gap: var(--s-6);
+}
+
+@media (min-width: 48em) {
+  .principles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-7) var(--s-8);
+  }
+}
+
+.principle {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--s-2) var(--s-4);
+}
+
+.principle__num {
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.principle h3 {
+  align-self: center;
+}
+
+.principle p {
+  grid-column: 2;
+  color: var(--ink-soft);
+}

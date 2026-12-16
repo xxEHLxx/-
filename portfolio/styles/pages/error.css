@@ -1,0 +1,32 @@
+/* ==========================================================================
+   404
+   ========================================================================== */
+
+.error {
+  padding-block: clamp(4rem, 2rem + 8vw, 9rem);
+}
+
+.error h1 {
+  margin-top: var(--s-4);
+  max-width: 18ch;
+}
+
+.error .t-lead {
+  margin-top: var(--s-5);
+}
+
+.error code {
+  overflow-wrap: anywhere;
+}
+
+.error__suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+  color: var(--muted);
+}
+
+.error__actions {
+  margin-top: var(--s-7);
+}

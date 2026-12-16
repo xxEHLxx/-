@@ -1,0 +1,37 @@
+/* ==========================================================================
+   Projects
+   ========================================================================== */
+
+.projects {
+  padding-bottom: var(--section);
+}
+
+.projects__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-7);
+}
+
+.projects__others {
+  margin-top: var(--s-9);
+}
+
+.projects__others-title {
+  margin-bottom: var(--s-4);
+}
+
+.projects__others:first-of-type {
+  margin-top: 0;
+}
+
+.cards[hidden] + noscript + .projects__others {
+  margin-top: 0;
+}
+
+.projects__empty {
+  padding-block: var(--s-7);
+  color: var(--muted);
+}

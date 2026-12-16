@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- seo:start -->
+    <title>Page introuvable — Lionel Melo</title>
+    <meta name="description" content="Cette page n’existe pas ou a été déplacée.">
+    <meta name="robots" content="noindex, follow">
+    <meta name="author" content="Lionel Melo">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Lionel Melo">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Page introuvable — Lionel Melo">
+    <meta property="og:description" content="Cette page n’existe pas ou a été déplacée.">
+    <meta property="og:url" content="https://lionelmelo.space/404.html">
+    <meta property="og:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Lionel Melo — Développeur et créateur de projets numériques">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Page introuvable — Lionel Melo">
+    <meta name="twitter:description" content="Cette page n’existe pas ou a été déplacée.">
+    <meta name="twitter:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <!-- seo:end -->
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/app.css">
+    <script>
+      (function (d, w) {
+        var h = d.documentElement;
+        h.classList.remove('no-js');
+        h.classList.add('js');
+        var reduced = false;
+        try {
+          reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('lm-motion') === 'reduced';
+        } catch (e) {}
+        h.classList.add(reduced ? 'motion-reduced' : 'motion-ok');
+        // Safety net: never keep content hidden if the scripts fail to start
+        w.setTimeout(function () {
+          if (!h.classList.contains('js-booted')) h.classList.remove('motion-ok');
+        }, 4000);
+      })(document, window);
+    </script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body data-page="error">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header" data-component="header"></header>
+    <noscript>
+      <nav class="noscript-nav" aria-label="Navigation principale">
+        <a href="/">Accueil</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">À propos</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
+      </nav>
+    </noscript>
+
+    <main id="main">
+      <section class="shell error" aria-labelledby="error-title">
+        <p class="t-label">Erreur 404</p>
+        <h1 id="error-title">Cette page n’existe pas.</h1>
+        <p class="t-lead">L’adresse <code data-error-path></code> ne mène nulle part. Elle a peut-être été déplacée, ou une lettre s’est glissée dans le lien.</p>
+        <p class="error__suggest" data-error-suggest hidden></p>
+        <div class="btn-row error__actions">
+          <a class="btn btn--primary" href="/">Retour à l’accueil</a>
+          <a class="btn btn--secondary" href="/pages/projects.html">Voir les réalisations</a>
+        </div>
+      </section>
+    </main>
+
+    <footer data-component="footer"></footer>
+  </body>
+</html>

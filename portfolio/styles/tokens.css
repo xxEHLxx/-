@@ -1,0 +1,110 @@
+/* ==========================================================================
+   tokens.css — colours, type, spacing, radii, motion
+   Light theme by default, dark theme from the system preference.
+   The accent can be overridden from settings.js (theme.accent).
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Colour — light */
+  --bg: #f7f5f0;
+  --bg-soft: #efece5;
+  --surface: #fdfcf9;
+  --ink: #1c1b19;
+  --ink-soft: #3d3b37;
+  --muted: #65615a;
+  --line: #e2ded5;
+  --line-strong: #cdc8bd;
+  --accent: #b8401a;
+  --accent-soft: #f4e3da;
+  --on-accent: #ffffff;
+  --ok: #2f6b4f;
+  --warn: #9a5b12;
+  --selection: #f1d9cc;
+
+  /* Type */
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.9375rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.1875rem;
+  --fs-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.4375rem);
+  --fs-xl: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --fs-2xl: clamp(1.875rem, 1.5rem + 1.6vw, 2.875rem);
+
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.65;
+
+  --measure: 38rem;
+  --measure-wide: 46rem;
+
+  /* Space (4px base) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+
+  --gutter: clamp(1.25rem, 0.8rem + 2.2vw, 2.5rem);
+  --section: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  --shell: 72rem;
+  --header-h: 4rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 160ms;
+  --t: 260ms;
+  --t-slow: 600ms;
+
+  --shadow-hover: 0 1px 2px rgb(28 27 25 / 0.05), 0 8px 24px -12px rgb(28 27 25 / 0.18);
+
+  /* Generated illustrations (scripts/covers.js) */
+  --cv-bg: #ece7dd;
+  --cv-bg2: #e1dbcf;
+  --cv-line: rgba(28, 27, 25, 0.13);
+  --cv-strong: rgba(28, 27, 25, 0.46);
+  --cv-fg: #1c1b19;
+  --cv-accent: #b8401a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --bg-soft: #1d1c1a;
+    --surface: #1a1918;
+    --ink: #ecebe6;
+    --ink-soft: #cfcdc6;
+    --muted: #a29f96;
+    --line: #2d2c29;
+    --line-strong: #444240;
+    --accent: #f07c4a;
+    --accent-soft: #3a2419;
+    --on-accent: #1a0f0a;
+    --ok: #79c29d;
+    --warn: #e2a85b;
+    --selection: #5a3322;
+    --shadow-hover: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px -14px rgb(0 0 0 / 0.6);
+
+    --cv-bg: #1f1e1c;
+    --cv-bg2: #292826;
+    --cv-line: rgba(236, 235, 230, 0.12);
+    --cv-strong: rgba(236, 235, 230, 0.42);
+    --cv-fg: #ecebe6;
+    --cv-accent: #f07c4a;
+  }
+}

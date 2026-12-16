@@ -1,0 +1,98 @@
+/* ==========================================================================
+   Contact
+   ========================================================================== */
+
+.contact {
+  padding-bottom: var(--section);
+}
+
+.contact__grid {
+  display: grid;
+  gap: var(--s-7);
+  align-items: start;
+}
+
+@media (min-width: 56em) {
+  .contact__grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: var(--s-8);
+  }
+}
+
+.contact-card {
+  display: grid;
+  gap: var(--s-4);
+  padding: clamp(1.5rem, 1rem + 2.5vw, 2.5rem);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.contact-card__number {
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.contact-card__email {
+  margin-top: var(--s-2);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.contact__side {
+  display: grid;
+  gap: var(--s-4);
+  padding-top: var(--s-2);
+}
+
+.contact__side .socials {
+  gap: var(--s-3);
+}
+
+.brief__intro {
+  margin-top: var(--s-3);
+}
+
+.brief {
+  display: grid;
+  gap: var(--s-4);
+  counter-reset: brief;
+}
+
+.brief li {
+  display: grid;
+  gap: var(--s-1);
+  padding-left: var(--s-6);
+  position: relative;
+  counter-increment: brief;
+}
+
+.brief li::before {
+  content: counter(brief);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.brief span {
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 56em) {
+  .brief {
+    grid-column: 7 / span 6;
+  }
+}

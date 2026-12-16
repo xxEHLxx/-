@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- seo:start -->
+    <title>Lab — Lionel Melo</title>
+    <meta name="description" content="Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.">
+    <link rel="canonical" href="https://lionelmelo.space/pages/lab.html">
+    <meta name="author" content="Lionel Melo">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Lionel Melo">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Lab — Lionel Melo">
+    <meta property="og:description" content="Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.">
+    <meta property="og:url" content="https://lionelmelo.space/pages/lab.html">
+    <meta property="og:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Lionel Melo — Développeur et créateur de projets numériques">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Lab — Lionel Melo">
+    <meta name="twitter:description" content="Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.">
+    <meta name="twitter:image" content="https://lionelmelo.space/assets/images/interface/og-default.png">
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://lionelmelo.space/#website","url":"https://lionelmelo.space/","name":"Lionel Melo","inLanguage":"fr","publisher":{"@id":"https://lionelmelo.space/#person"}},{"@type":"WebPage","@id":"https://lionelmelo.space/pages/lab.html#webpage","url":"https://lionelmelo.space/pages/lab.html","name":"Lab — Lionel Melo","description":"Quelques petites expériences d’interface : typographie variable, illustrations génératives, champ interactif.","inLanguage":"fr","isPartOf":{"@id":"https://lionelmelo.space/#website"}}]}</script>
+    <!-- seo:end -->
+    <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/app.css">
+    <script>
+      (function (d, w) {
+        var h = d.documentElement;
+        h.classList.remove('no-js');
+        h.classList.add('js');
+        var reduced = false;
+        try {
+          reduced = w.matchMedia('(prefers-reduced-motion: reduce)').matches || w.localStorage.getItem('lm-motion') === 'reduced';
+        } catch (e) {}
+        h.classList.add(reduced ? 'motion-reduced' : 'motion-ok');
+        // Safety net: never keep content hidden if the scripts fail to start
+        w.setTimeout(function () {
+          if (!h.classList.contains('js-booted')) h.classList.remove('motion-ok');
+        }, 4000);
+      })(document, window);
+    </script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body data-page="lab">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header" data-component="header"></header>
+    <noscript>
+      <nav class="noscript-nav" aria-label="Navigation principale">
+        <a href="/">Accueil</a><a href="/pages/projects.html">Réalisations</a><a href="/pages/about.html">À propos</a><a href="/pages/experience.html">Parcours</a><a href="/pages/lab.html">Lab</a><a href="/pages/contact.html">Contact</a>
+      </nav>
+    </noscript>
+
+    <main id="main">
+      <header class="page-head shell">
+        <p class="t-label">Lab</p>
+        <h1>Petites expériences</h1>
+        <p class="t-lead">Des essais d’interface faits en marge de mes projets. Ils se manipulent à la souris, au doigt ou au clavier, et s’arrêtent quand on ne s’en sert pas.</p>
+      </header>
+
+      <section class="section section--line shell bench" aria-labelledby="exp1-title">
+        <div class="bench__head">
+          <p class="t-label">Expérience 1</p>
+          <h2 id="exp1-title">Typographie variable</h2>
+          <p>La police de ce site, Instrument Sans, est variable&nbsp;: sa graisse et sa largeur se règlent en continu. Modifiez le texte et les deux axes.</p>
+        </div>
+        <div class="bench__body type-lab">
+          <div class="type-lab__stage">
+            <p class="type-lab__specimen" contenteditable="true" spellcheck="false" role="textbox" aria-label="Texte d’exemple, modifiable" data-type-specimen>Bonjour, Lionel</p>
+          </div>
+          <div class="type-lab__controls">
+            <div class="range">
+              <div class="range__top"><label for="axis-wght">Graisse</label><output for="axis-wght" data-out="wght">600</output></div>
+              <input id="axis-wght" type="range" min="400" max="700" step="1" value="600" data-axis="wght">
+            </div>
+            <div class="range">
+              <div class="range__top"><label for="axis-wdth">Largeur</label><output for="axis-wdth" data-out="wdth">100</output></div>
+              <input id="axis-wdth" type="range" min="75" max="100" step="1" value="100" data-axis="wdth">
+            </div>
+            <p class="type-lab__css"><code data-type-css>font-weight: 600; font-stretch: 100%;</code></p>
+            <button class="btn btn--secondary btn--small" type="button" data-type-copy>Copier le CSS</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--line shell bench" aria-labelledby="exp2-title">
+        <div class="bench__head">
+          <p class="t-label">Expérience 2</p>
+          <h2 id="exp2-title">Illustrations générées</h2>
+          <p>Les images des projets ne sont pas des captures&nbsp;: elles sont dessinées par un petit programme, à partir d’un motif propre à chaque projet. Changez le motif, la couleur ou la variante.</p>
+        </div>
+        <div class="bench__body cover-lab">
+          <figure class="cover-lab__figure">
+            <div class="cover-lab__canvas" data-cover-canvas></div>
+            <figcaption class="t-small t-muted" data-cover-caption></figcaption>
+          </figure>
+          <div class="cover-lab__controls">
+            <fieldset>
+              <legend class="t-label">Projet</legend>
+              <div class="chips" data-cover-motifs></div>
+            </fieldset>
+            <fieldset>
+              <legend class="t-label">Couleur</legend>
+              <div class="chips" data-cover-surfaces></div>
+            </fieldset>
+            <div class="cover-lab__seed">
+              <span class="t-label">Variante <span class="t-mono" data-cover-seed>0</span></span>
+              <div class="btn-row">
+                <button class="btn btn--secondary btn--small" type="button" data-cover-step="-1" aria-label="Variante précédente">Précédente</button>
+                <button class="btn btn--secondary btn--small" type="button" data-cover-step="1" aria-label="Variante suivante">Suivante</button>
+              </div>
+            </div>
+            <button class="btn btn--primary btn--small" type="button" data-cover-download>Télécharger le SVG</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section--line shell bench" aria-labelledby="exp3-title">
+        <div class="bench__head">
+          <p class="t-label">Expérience 3</p>
+          <h2 id="exp3-title">Champ de points</h2>
+          <p>Une grille de points qui s’écarte au passage du pointeur. Cliquez pour envoyer une onde. Au clavier&nbsp;: les flèches déplacent la source, Entrée envoie une onde. L’animation s’arrête d’elle-même quand le champ est au repos.</p>
+        </div>
+        <div class="bench__body field-lab">
+          <canvas class="field-lab__canvas" tabindex="0" role="img" aria-label="Champ de points interactif. Les flèches déplacent la source, Entrée envoie une onde." data-field></canvas>
+          <div class="field-lab__controls">
+            <div class="range">
+              <div class="range__top"><label for="field-radius">Rayon</label><output for="field-radius" data-field-out="radius">140</output></div>
+              <input id="field-radius" type="range" min="60" max="260" step="1" value="140" data-field-param="radius">
+            </div>
+            <div class="range">
+              <div class="range__top"><label for="field-force">Force</label><output for="field-force" data-field-out="force">1.0</output></div>
+              <input id="field-force" type="range" min="0.2" max="2" step="0.1" value="1" data-field-param="force">
+            </div>
+            <button class="btn btn--secondary btn--small" type="button" data-field-pulse>Envoyer une onde</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer data-component="footer"></footer>
+  </body>
+</html>

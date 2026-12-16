@@ -1,0 +1,74 @@
+/* ==========================================================================
+   animations.css — reveals and page transitions
+   Content is only hidden when JavaScript runs and motion is allowed
+   (html.motion-ok, set in the <head>). Everything else stays visible.
+   ========================================================================== */
+
+html.motion-ok [data-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+
+html.motion-ok [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Cross-document page transitions (supported browsers only) */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: vt-out 180ms var(--ease) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-in 320ms var(--ease-out) both;
+}
+
+::view-transition-group(site-header) {
+  animation: none;
+}
+
+@keyframes vt-out {
+  to { opacity: 0; }
+}
+
+@keyframes vt-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+html.motion-reduced ::view-transition-group(*),
+html.motion-reduced ::view-transition-old(*),
+html.motion-reduced ::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Reduced motion: no movement anywhere */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html.motion-reduced *,
+html.motion-reduced *::before,
+html.motion-reduced *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

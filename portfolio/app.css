@@ -1,0 +1,20 @@
+/* ==========================================================================
+   app.css — stylesheet entry point
+   Order: tokens → reset → type → layout → components → motion → pages.
+   ========================================================================== */
+
+@import url('./styles/tokens.css');
+@import url('./styles/reset.css');
+@import url('./styles/typography.css');
+@import url('./styles/layout.css');
+@import url('./styles/components.css');
+@import url('./styles/animations.css');
+
+@import url('./styles/pages/home.css');
+@import url('./styles/pages/about.css');
+@import url('./styles/pages/projects.css');
+@import url('./styles/pages/project.css');
+@import url('./styles/pages/experience.css');
+@import url('./styles/pages/contact.css');
+@import url('./styles/pages/lab.css');
+@import url('./styles/pages/error.css');

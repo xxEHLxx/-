@@ -1,0 +1,6 @@
+# robots.txt
+User-agent: *
+Allow: /
+Disallow: /tools/
+
+Sitemap: https://lionelmelo.space/sitemap.xml
