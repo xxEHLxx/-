@@ -25,8 +25,9 @@ export default {
   <div class="two-col">
     <div class="prose">
       <p data-reveal>Je suis en licence de mathématiques et physique à l’${site.university}.</p>
-      <p data-reveal>À côté des cours, j’écris du code. Surtout des programmes qui automatisent des tâches&#8239;: des <a href="/projets/bots-whatsapp">bots WhatsApp</a> avec Baileys, des <a href="/projets/bots-telegram">bots Telegram</a>, <a href="/projets/kewaa">KEWAA</a>, et un <a href="/projets/agent-ia">agent IA</a> installé sur un VPS.</p>
-      <p data-reveal>Deux projets touchent aux médias&#8239;: <a href="/projets/sillon">Sillon</a>, une plateforme musicale, et un projet <a href="/projets/iptv">IPTV</a>.</p>
+      <p data-reveal>À côté des cours, j’écris du code. Surtout des programmes qui automatisent des tâches&#8239;: des <a href="/projets/bots-whatsapp">bots WhatsApp</a> avec Baileys, des <a href="/projets/bots-telegram">bots Telegram</a>, et un <a href="/projets/agent-ia">agent IA</a> installé sur un VPS.</p>
+      <p data-reveal><a href="/projets/kewaa">KEWAA</a> est une plateforme d’agents IA qui travaillent sur WhatsApp. Elle est en ligne sur <a href="https://kewaa.site">kewaa.site</a>.</p>
+      <p data-reveal>Deux projets touchent aux médias&#8239;: <a href="/projets/sillon">Sillon</a>, une plateforme musicale en ligne sur <a href="https://xillon.site">xillon.site</a>, et un projet <a href="/projets/iptv">IPTV</a>.</p>
 
       <h2 class="h3">En bref</h2>
       <dl class="facts">

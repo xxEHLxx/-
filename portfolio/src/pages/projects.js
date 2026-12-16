@@ -22,7 +22,7 @@ export default {
         <span class="ex-row__body">
           <span class="ex-row__title">${p.title}</span>
           <span class="ex-row__text">${p.summary}</span>
-          <span class="ex-row__cat">${catLabel(p)}</span>
+          <span class="ex-row__cat">${catLabel(p)}${p.url ? ` · en ligne sur ${p.url.replace(/^https?:\/\//, '')}` : ''}</span>
         </span>
         ${projectFigure(p, 'ex-row__fig')}
       </a>

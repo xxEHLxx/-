@@ -107,8 +107,8 @@ export const domains = [
   {
     id: 'ia',
     title: 'Intelligence artificielle',
-    text: 'Un agent qui comprend une instruction écrite et agit sur une machine.',
-    proof: ['agent-ia'],
+    text: 'Un agent qui comprend une instruction écrite et agit sur une machine, et une plateforme d’agents IA sur WhatsApp.',
+    proof: ['agent-ia', 'kewaa'],
   },
   {
     id: 'vps',

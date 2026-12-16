@@ -45,16 +45,16 @@ const showcases = {
   </div>
 </section>`,
 
-  /** KEWAA : principe général d’une automatisation par bot. */
+  /** KEWAA : principe général d’un agent sur une messagerie. */
   flow: () => `
 <section class="show" aria-labelledby="t-show">
   <h2 class="h3" id="t-show">Schéma</h2>
-  <p class="show__intro">Le principe général d’une automatisation par bot. Ce n’est pas l’architecture de KEWAA.</p>
+  <p class="show__intro">Le principe général d’un agent qui travaille sur une messagerie. Ce n’est pas l’architecture de KEWAA.</p>
   <ol class="steps" data-steps>
     <li><span class="steps__n">1.</span> <strong>Un message arrive</strong> sur WhatsApp.</li>
-    <li><span class="steps__n">2.</span> <strong>Le bot le lit</strong> et repère la demande.</li>
-    <li><span class="steps__n">3.</span> <strong>Une règle décide</strong> de la suite.</li>
-    <li><span class="steps__n">4.</span> <strong>Le bot répond</strong> ou exécute une tâche.</li>
+    <li><span class="steps__n">2.</span> <strong>L’agent le lit</strong> et repère la demande.</li>
+    <li><span class="steps__n">3.</span> <strong>Il décide</strong> de la suite.</li>
+    <li><span class="steps__n">4.</span> <strong>Il répond</strong> ou exécute une tâche.</li>
   </ol>
 </section>`,
 
@@ -121,6 +121,7 @@ function render(p) {
     <p class="page-head__label">${exLabel(p)} · ${p.kicker}</p>
     <h1 class="page-head__title" data-ink>${p.title}</h1>
     <p class="page-head__lede">${p.summary}</p>
+    ${p.url ? `<p class="visit"><a class="arrow-link" href="${p.url}">Voir le site&#8239;: ${p.url.replace(/^https?:\/\//, '')}</a></p>` : ''}
   </header>
 
   <div class="two-col">

@@ -83,6 +83,7 @@ async function build() {
           description: page.project.summary,
           url: `${baseUrl}${page.path}`,
           creator: { '@type': 'Person', name: site.name },
+          ...(page.project.url ? { sameAs: page.project.url } : {}),
           inLanguage: 'fr-FR',
         },
         {

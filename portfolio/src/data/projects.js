@@ -10,6 +10,7 @@
  *  shortTitle   nom court (liens compacts)
  *  kicker       domaine, en une ligne
  *  tags         catégories (voir `categories`)
+ *  url          site en ligne du projet (facultatif)
  *  summary      une phrase (listes, métadonnées)
  *  objective    énoncé du projet (facultatif)
  *  description  paragraphes, à la première personne
@@ -59,15 +60,18 @@ export const projects = [
     shortTitle: 'Sillon',
     kicker: 'Plateforme musicale',
     tags: ['medias'],
-    summary: 'Une plateforme numérique consacrée à la musique.',
+    url: 'https://xillon.site',
+    summary: 'Une plateforme musicale : découvertes, écoute et bibliothèque personnelle.',
     objective: 'Concevoir une plateforme numérique dédiée à la musique.',
     description: [
-      'Sillon est mon projet de plateforme musicale numérique.',
+      'Sillon est ma plateforme musicale numérique. Elle réunit des découvertes musicales, l’écoute et une bibliothèque personnelle.',
       'Le nom vient du sillon du disque vinyle, la spirale gravée qui porte le son. La figure et l’expérience de cette page partent de cette image.',
     ],
+    facts: ['Découvertes musicales', 'Écoute', 'Bibliothèque personnelle'],
     sheet: [
       ['Type', 'Plateforme numérique'],
       ['Domaine', 'Musique'],
+      ['En ligne', '<a href="https://xillon.site">xillon.site</a>'],
     ],
     reference: {
       title: 'De l’onde au sillon',
@@ -80,21 +84,25 @@ export const projects = [
     slug: 'kewaa',
     title: 'KEWAA',
     shortTitle: 'KEWAA',
-    kicker: 'Automatisation, WhatsApp',
-    tags: ['automatisation'],
-    summary: 'Automatisation et bots pour WhatsApp.',
-    objective: 'Appliquer l’automatisation à WhatsApp, au moyen de bots.',
+    kicker: 'Agents IA, WhatsApp',
+    tags: ['ia', 'automatisation'],
+    url: 'https://kewaa.site',
+    summary: 'Une plateforme gabonaise d’agents IA qui travaillent sur WhatsApp.',
+    objective: 'Permettre à chacun de trouver un agent IA, de l’adopter et de le configurer pour qu’il travaille sur WhatsApp.',
     description: [
-      'KEWAA est un projet d’automatisation construit autour de bots WhatsApp.',
+      'KEWAA est une plateforme d’agents IA. Chaque agent a un nom, un visage et un métier ; il travaille pour la personne qui l’a adopté, sur WhatsApp.',
       'Je le présente séparément de ma série de bots WhatsApp.',
     ],
+    facts: ['Découvrir des agents', 'Les adopter', 'Les configurer', 'Les faire travailler sur WhatsApp'],
     sheet: [
-      ['Type', 'Automatisation'],
-      ['Plateforme', 'WhatsApp'],
+      ['Type', 'Plateforme d’agents IA'],
+      ['Canal', 'WhatsApp'],
+      ['Origine', 'Gabon'],
+      ['En ligne', '<a href="https://kewaa.site">kewaa.site</a>'],
     ],
     reference: {
-      title: 'Bot de messagerie',
-      text: 'Un programme qui lit les messages qu’il reçoit, puis répond ou agit automatiquement, selon des règles écrites à l’avance.',
+      title: 'Bot ou agent IA ?',
+      text: 'Un bot classique suit des règles écrites à l’avance. Un agent IA s’appuie sur un modèle de langage : il comprend une demande formulée librement et choisit quoi faire.',
     },
     visual: 'kewaa',
     layout: 'flow',
