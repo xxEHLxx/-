@@ -8,35 +8,18 @@ export function initProject() {
   initSteps();
 }
 
-/* Agent IA : l'instruction s'écrit, puis les lignes suivantes apparaissent */
+/* Agent IA : les lignes de la séquence apparaissent l’une après l’autre */
 function initTerminal() {
   const term = $('[data-terminal]');
   if (!term || !motion) return;
+  if (term.getBoundingClientRect().top < window.innerHeight) return; // déjà à l’écran : rien à masquer
   const lines = $$('.term__line', term);
-  const first = $('.term__line--in .term__txt', term);
-  const full = first.textContent;
-  gsap.set(lines.slice(1), { opacity: 0 });
+  gsap.set(lines, { opacity: 0, y: 6 });
   ScrollTrigger.create({
     trigger: term,
-    start: 'top 80%',
+    start: 'top 85%',
     once: true,
-    onEnter: () => {
-      const tl = gsap.timeline();
-      const o = { n: 0 };
-      tl.fromTo(
-        o,
-        { n: 0 },
-        {
-          n: full.length,
-          duration: Math.min(1.6, full.length * 0.03),
-          ease: 'none',
-          onUpdate: () => {
-            first.textContent = full.slice(0, Math.round(o.n));
-          },
-        },
-      );
-      tl.fromTo(lines.slice(1), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.35, ease: 'power2.out' }, '+=0.2');
-    },
+    onEnter: () => gsap.to(lines, { opacity: 1, y: 0, duration: 0.2, stagger: 0.08, ease: 'power2.out' }),
   });
 }
 
@@ -75,13 +58,14 @@ function initGroove() {
 function initSteps() {
   if (!motion) return;
   $$('[data-steps]').forEach((list) => {
+    if (list.getBoundingClientRect().top < window.innerHeight) return;
     const items = $$(':scope > li', list);
-    gsap.set(items, { opacity: 0, y: 8 });
+    gsap.set(items, { opacity: 0, y: 6 });
     ScrollTrigger.create({
       trigger: list,
-      start: 'top 82%',
+      start: 'top 85%',
       once: true,
-      onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.5, stagger: 0.18, ease: 'power2.out' }),
+      onEnter: () => gsap.to(items, { opacity: 1, y: 0, duration: 0.2, stagger: 0.06, ease: 'power2.out' }),
     });
   });
 }

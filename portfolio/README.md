@@ -29,11 +29,11 @@ portfolio/
 │   │   ├── projects.js    réalisations
 │   │   └── skills.js      langages, relations, domaines, exemples de code
 │   ├── components/    figures de projets, coloration syntaxique
-│   ├── templates/     gabarit de page (head SEO, en-tête, menu, pied de page)
+│   ├── templates/     gabarit de page (head SEO, en-tête, pied de page)
 │   └── pages/         une page par fichier + page projet générique
 ├── public/            fichiers servis tels quels
 │   ├── assets/css/main.css
-│   ├── assets/js/     main.js + modules/ (défilement, apparitions, menu, pages projet, langages)
+│   ├── assets/js/     main.js + modules/ (défilement, apparitions, copie, pages projet, langages)
 │   ├── assets/fonts/  Newsreader, Courier Prime (auto-hébergées, licence SIL OFL)
 │   ├── assets/vendor/ GSAP, ScrollTrigger, Lenis (versions figées)
 │   └── assets/img/    icônes et images de partage
@@ -54,5 +54,5 @@ Après l'ajout d'un projet, exécuter `node scripts/assets.mjs` pour produire so
 
 - **Direction** : un cahier à petits carreaux. Papier blanc, marge rouge, encre bleue ; Newsreader pour les titres, Courier Prime pour le texte. Trois niveaux typographiques seulement, pas de cartes ni de cadres.
 - **Contenu factuel** : seules les informations confirmées sont publiées. Les figures sont signalées comme des dessins, pas des captures. Aucune jauge, aucun niveau de maîtrise.
-- **Accessibilité** : lien d'évitement, navigation au clavier, focus visibles, ARIA sur le menu et les onglets. `prefers-reduced-motion` est respecté (ni animation ni défilement doux). Le contenu reste lisible sans JavaScript.
+- **Accessibilité** : lien d'évitement, navigation au clavier, focus visibles, ARIA sur les onglets. `prefers-reduced-motion` est respecté (ni animation ni défilement doux). Le contenu reste lisible sans JavaScript.
 - **Performance** : aucune requête externe. Les polices et bibliothèques sont locales et mises en cache. Les transitions entre pages utilisent les View Transitions natives du navigateur, sans script.

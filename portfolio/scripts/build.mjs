@@ -66,6 +66,7 @@ async function build() {
     url: `${baseUrl}/`,
     address: { '@type': 'PostalAddress', addressLocality: site.city, addressCountry: 'FR' },
     affiliation: { '@type': 'CollegeOrUniversity', name: site.university },
+    sameAs: site.socials.map((s) => s.url),
     knowsAbout: ['Mathématiques', 'Physique', 'C', 'C++', 'Python', 'JavaScript', 'HTML', 'CSS', 'Bots WhatsApp', 'Bots Telegram', 'Automatisation', 'Intelligence artificielle'],
   };
   const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: `${baseUrl}/`, inLanguage: 'fr-FR' };

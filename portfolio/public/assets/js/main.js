@@ -5,7 +5,7 @@
 import { gsap, ScrollTrigger, hasGsap, motion, html } from './modules/env.js';
 import { initScroll } from './modules/scroll.js';
 import { initReveals } from './modules/reveal.js';
-import { initMenu, initCopy } from './modules/ui.js';
+import { initCopy } from './modules/ui.js';
 import { initProject } from './modules/project.js';
 import { initSkills } from './modules/skills.js';
 import { initAbout } from './modules/about.js';
@@ -22,7 +22,7 @@ const safe = (fn) => {
 };
 
 function boot() {
-  safe(initMenu);
+  safe(() => document.querySelectorAll('[data-year]').forEach((el) => (el.textContent = String(new Date().getFullYear()))));
   safe(initCopy);
   safe(initScroll);
   safe(initProject);

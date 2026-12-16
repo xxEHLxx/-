@@ -7,7 +7,7 @@ import { pageHead } from '../templates/partials.js';
 /* ——— Géométrie de la carte des langages (desktop : années en abscisse ; mobile : en ordonnée) ——— */
 const Y0 = 1968, Y1 = 2000;
 const D = { w: 1000, h: 520, x0: 90, x1: 930, bands: [410, 260, 110] };
-const M = { w: 400, h: 760, y0: 70, y1: 700, bands: [104, 218, 326] };
+const M = { w: 400, h: 760, y0: 70, y1: 700, bands: [92, 200, 296] };
 const pos = (l) => {
   const t = (l.year - Y0) / (Y1 - Y0);
   return {

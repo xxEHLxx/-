@@ -1,18 +1,18 @@
 import { gsap, ScrollTrigger, motion, $$ } from './env.js';
 
 /**
- * Apparitions au défilement :
- *  [data-reveal]  le bloc monte légèrement et apparaît (transition CSS) ;
- *  [data-draw]    le tracé SVG se dessine à l’encre.
+ * Apparitions au défilement.
+ * Le contenu est visible par défaut (sans script, il s’affiche tel quel).
+ * Le script ne masque que les blocs [data-reveal] situés sous la ligne
+ * de flottaison, puis les fait apparaître en 250 ms quand on y arrive.
+ * Les tracés [data-draw] se dessinent à l’encre, en 250 ms aussi.
  */
 export function initReveals() {
-  const blocks = $$('[data-reveal]');
-  const show = (el) => el.classList.add('is-in');
+  if (!motion || !('IntersectionObserver' in window)) return;
 
-  if (!motion || !('IntersectionObserver' in window)) {
-    blocks.forEach(show);
-    return;
-  }
+  const fold = window.innerHeight;
+  const blocks = $$('[data-reveal]').filter((el) => el.getBoundingClientRect().top > fold);
+  blocks.forEach((el) => el.classList.add('will-reveal'));
 
   const io = new IntersectionObserver(
     (entries) => {
@@ -20,8 +20,8 @@ export function initReveals() {
       entries.forEach((e) => {
         if (!e.isIntersecting) return;
         // Léger décalage entre les éléments révélés ensemble
-        e.target.style.transitionDelay = `${Math.min(k++ * 60, 300)}ms`;
-        show(e.target);
+        e.target.style.transitionDelay = `${Math.min(k++ * 40, 160)}ms`;
+        e.target.classList.add('is-in');
         io.unobserve(e.target);
       });
     },
@@ -34,14 +34,13 @@ export function initReveals() {
     gsap.set(path, { strokeDasharray: `${len} ${len}`, strokeDashoffset: len });
     ScrollTrigger.create({
       trigger: path.ownerSVGElement || path,
-      start: 'top 88%',
+      start: 'top 92%',
       once: true,
       onEnter: () =>
         gsap.to(path, {
           strokeDashoffset: 0,
-          duration: 1.2,
-          delay: 0.25,
-          ease: 'power2.inOut',
+          duration: 0.25,
+          ease: 'power2.out',
           // Les tracés en pointillés retrouvent leur motif une fois dessinés
           onComplete: () => gsap.set(path, { clearProps: 'strokeDasharray,strokeDashoffset' }),
         }),

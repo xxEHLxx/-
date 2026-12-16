@@ -28,7 +28,7 @@ function initLangMap() {
     panels.forEach((p) => {
       const active = p.dataset.langPanel === id;
       p.hidden = !active;
-      if (active && motion) gsap.fromTo(p.children, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.04, ease: 'expo.out' });
+      if (active && motion) gsap.fromTo(p.children, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.2, stagger: 0.03, ease: 'power2.out' });
       if (active && focusPanel) p.focus({ preventScroll: true });
     });
   };
@@ -171,12 +171,12 @@ function initNewton() {
     if (motion) {
       [drop, tan].forEach((p) => {
         const len = p.getTotalLength();
-        gsap.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut', clearProps: 'strokeDasharray' });
+        gsap.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.25, ease: 'power2.out', clearProps: 'strokeDasharray' });
       });
       drop.style.strokeDasharray = '';
     }
     const c = point(next);
-    if (motion) gsap.from(c, { attr: { r: 0 }, duration: 0.5, delay: 0.55, ease: 'back.out(3)' });
+    if (motion) gsap.from(c, { attr: { r: 0 }, duration: 0.2, delay: 0.2, ease: 'back.out(3)' });
     xs.push(next);
     renderTable();
     if (xs.length > 7 || Math.abs(next - x) < 1e-13) stepBtn.disabled = true;

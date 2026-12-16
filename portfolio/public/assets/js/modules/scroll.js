@@ -1,4 +1,4 @@
-import { gsap, ScrollTrigger, motion, $, $$, html } from './env.js';
+import { gsap, ScrollTrigger, motion, $, $$ } from './env.js';
 
 let lenis = null;
 
@@ -36,7 +36,7 @@ export function initScroll() {
 
 export function scrollToEl(target, { offset = -90 } = {}) {
   if (lenis) {
-    lenis.scrollTo(target, { offset, duration: 1.4 });
+    lenis.scrollTo(target, { offset, duration: 0.8 });
   } else {
     const y = target.getBoundingClientRect().top + window.scrollY + offset;
     window.scrollTo({ top: y, behavior: motion ? 'smooth' : 'auto' });
@@ -46,20 +46,11 @@ export function scrollToEl(target, { offset = -90 } = {}) {
 }
 
 export function scrollToTop() {
-  if (lenis) lenis.scrollTo(0, { duration: 1.6 });
+  if (lenis) lenis.scrollTo(0, { duration: 0.8 });
   else window.scrollTo({ top: 0, behavior: motion ? 'smooth' : 'auto' });
   const main = $('#contenu');
   main?.focus({ preventScroll: true });
 }
-
-export const stopScroll = () => {
-  lenis?.stop();
-  html.style.overflow = 'hidden';
-};
-export const startScroll = () => {
-  lenis?.start();
-  html.style.overflow = '';
-};
 
 /** En-tête : fond au défilement, masqué en descendant, réaffiché en remontant. */
 function initHeader() {
@@ -70,9 +61,8 @@ function initHeader() {
   const update = () => {
     const y = window.scrollY;
     header.classList.toggle('is-scrolled', y > 24);
-    const menuOpen = html.classList.contains('menu-open');
-    if (!menuOpen && y > 240 && y > last + 4) header.classList.add('is-hidden');
-    else if (y < last - 4 || y < 240 || menuOpen) header.classList.remove('is-hidden');
+    if (y > 240 && y > last + 4) header.classList.add('is-hidden');
+    else if (y < last - 4 || y < 240) header.classList.remove('is-hidden');
     last = y;
     ticking = false;
   };

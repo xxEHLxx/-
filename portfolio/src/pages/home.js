@@ -1,10 +1,11 @@
 import { site } from '../data/site.js';
 import { projects } from '../data/projects.js';
 import { exLabel } from '../templates/partials.js';
+import { socialLinks } from '../templates/layout.js';
 
 /* ——— Croquis de la méthode de Newton pour f(x) = x² − 2, calculé au build ——— */
 function newtonSketch() {
-  const W = 360, H = 260, L = 18, R = 342, T = 16, B = 200;
+  const W = 360, H = 270, L = 18, R = 342, T = 18, B = 232;
   const X = [0.95, 2.2], Y = [-0.9, 2.9];
   const sx = (x) => L + ((x - X[0]) / (X[1] - X[0])) * (R - L);
   const sy = (y) => B - ((y - Y[0]) / (Y[1] - Y[0])) * (B - T);
@@ -69,6 +70,7 @@ export default {
     <p class="hero__lede">Licence de mathématiques et physique à l’${site.university}. En dehors des cours, j’écris du code, surtout pour automatiser des choses&#8239;: des bots de messagerie, et un agent IA qui travaille seul sur un serveur.</p>
     <p class="hero__langs"><strong>Rappel.</strong> C, C++, Python, JavaScript, HTML, CSS. <a href="/competences">Les langages</a></p>
   </div>
+  <div class="hero__fig">
   <figure class="newton-sketch">
     ${newtonSketch()}
     <figcaption>
@@ -76,6 +78,7 @@ export default {
       <span class="newton-sketch__note">Newton pour √2, depuis x<sub>0</sub> = 2&#8239;: x<sub>1</sub> = 1,5, puis x<sub>2</sub> ≈ 1,4167. Le nombre de décimales justes double à peu près à chaque pas.</span>
     </figcaption>
   </figure>
+  </div>
 </section>
 
 <section class="section wrap" id="projets" aria-labelledby="t-projets">
@@ -85,8 +88,9 @@ export default {
 
 <section class="section wrap remark" aria-labelledby="t-remarque">
   <h2 class="h2" id="t-remarque">Remarque</h2>
-  <p>Je n’ai pas de réseaux sociaux. Pour une question, un projet ou un stage, écrivez-moi&#8239;:</p>
+  <p>Pour une question, un projet ou un stage, écrivez-moi&#8239;:</p>
   <p class="remark__mail"><a class="big-mail" href="mailto:${site.email}">${site.email}</a></p>
   <p><button class="text-btn" type="button" data-copy="${site.email}">Copier l’adresse</button></p>
+  <p class="remark__also">Je suis aussi sur ${socialLinks(', ').replace(/, (?=[^,]*$)/, ' et ')}.</p>
 </section>`,
 };

@@ -9,40 +9,32 @@ function header(current) {
   const links = site.nav
     .map((l) => `<li><a class="nav__link" href="${l.href}"${currentAttr(current, l.href)}>${l.label}</a></li>`)
     .join('');
-  const menuLinks = site.nav
-    .map((l) => `<li><a class="menu__link" href="${l.href}"${currentAttr(current, l.href)}>${l.label}</a></li>`)
-    .join('');
   return `
 <header class="site-header" data-header>
   <div class="site-header__in wrap">
     <a class="brand" href="/"${currentAttr(current, '/')}>${site.name}</a>
     <nav class="nav" aria-label="Navigation principale"><ul>${links}</ul></nav>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>Menu</button>
   </div>
-</header>
-<div class="menu" id="menu" data-menu role="dialog" aria-modal="true" aria-label="Menu" hidden>
-  <div class="menu__in wrap">
-    <div class="menu__top">
-      <a class="brand" href="/">${site.name}</a>
-      <button class="menu-close" type="button" data-menu-close>Fermer</button>
-    </div>
-    <nav aria-label="Navigation mobile"><ul class="menu__list">${menuLinks}</ul></nav>
-    <p class="menu__mail"><a href="mailto:${site.email}">${site.email}</a></p>
-  </div>
-</div>`;
+</header>`;
 }
+
+/** Liens vers les réseaux, avec rel="me". */
+export const socialLinks = (sep = '') =>
+  site.socials.map((s) => `<a href="${s.url}" rel="me">${s.label}</a>`).join(sep);
 
 function footer(hideCta = false) {
   const year = new Date().getFullYear();
   const nav = site.nav.map((l) => `<li><a href="${l.href}">${l.label}</a></li>`).join('');
+  const social = site.socials.map((s) => `<li><a href="${s.url}" rel="me">${s.label}</a></li>`).join('');
   return `
 <footer class="site-footer">
   <div class="wrap">
     ${hideCta ? '' : `<p class="footer__cta" data-reveal>Une question, un projet, un stage&#8239;? <a href="mailto:${site.email}">${site.email}</a></p>`}
-    <div class="footer__row">
-      <p>© ${year} ${site.name}, ${site.city}</p>
-      <ul class="footer__nav">${nav}</ul>
-      <p>Écrit en HTML, CSS et JavaScript, sans framework. Pas de réseaux sociaux.</p>
+    <div class="footer__grid">
+      <p>© <span data-year>${year}</span> ${site.name}, ${site.city}</p>
+      <nav aria-label="Pied de page"><ul class="footer__nav">${nav}</ul></nav>
+      <p>Écrit en HTML, CSS et JavaScript, sans framework.</p>
+      <ul class="footer__social" aria-label="Réseaux">${social}</ul>
     </div>
   </div>
 </footer>`;
@@ -104,8 +96,7 @@ ${o.noindex ? '<meta name="robots" content="noindex, follow">' : `<link rel="can
 <link rel="stylesheet" href="/assets/css/main.css?v=${v}">
 <script>
 (function(h){h.classList.remove('no-js');h.classList.add('js');
-try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('reduced-motion');}catch(e){}
-setTimeout(function(){if(!h.classList.contains('is-ready'))h.classList.add('is-fallback')},3000);})(document.documentElement);
+try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)h.classList.add('reduced-motion');}catch(e){}})(document.documentElement);
 </script>
 <script defer src="/assets/vendor/gsap-3.15.1.min.js"></script>
 <script defer src="/assets/vendor/scrolltrigger-3.15.1.min.js"></script>

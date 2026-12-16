@@ -2,6 +2,7 @@ import { site } from '../data/site.js';
 import { languages } from '../data/skills.js';
 import { interference } from '../components/visuals.js';
 import { pageHead } from '../templates/partials.js';
+import { socialLinks } from '../templates/layout.js';
 
 const facts = [
   ['Études', 'Licence de mathématiques et physique'],
@@ -9,7 +10,7 @@ const facts = [
   ['Ville', `${site.city}, ${site.country}`],
   ['Langages', languages.map((l) => l.name).join(', ')],
   ['Contact', `<a href="mailto:${site.email}">${site.email}</a>`],
-  ['Réseaux sociaux', 'Aucun'],
+  ['Réseaux', socialLinks(', ')],
 ];
 
 export default {

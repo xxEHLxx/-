@@ -31,6 +31,13 @@ export const site = {
   description:
     "Exaucé Hardy, étudiant en mathématiques et physique à l’Université d’Orléans. Bots WhatsApp et Telegram, automatisation, agent IA sur VPS. C, C++, Python, JavaScript, HTML, CSS.",
 
+  /** Réseaux sociaux (rel="me"). */
+  socials: [
+    { label: 'Instagram', handle: '@007.loub', url: 'https://www.instagram.com/007.loub/' },
+    { label: 'X', handle: '@hardy_loub', url: 'https://x.com/hardy_loub' },
+    { label: 'LinkedIn', handle: 'hardy-loub', url: 'https://www.linkedin.com/in/hardy-loub-788aa9435' },
+  ],
+
   nav: [
     { href: '/projets', label: 'Projets' },
     { href: '/a-propos', label: 'Parcours' },
