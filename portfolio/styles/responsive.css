@@ -222,7 +222,7 @@
   }
 
   .profile__grid {
-    gap: 2.5rem;
+    row-gap: 2.5rem;
   }
 
   .profile__composition {
@@ -338,6 +338,13 @@
 
 /* ----------------------------------------------------------------- ≤ 30em */
 @media (max-width: 30em) {
+  /* long labels wrap instead of pushing the layout */
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
   .brand > span:last-child {
     font-size: 0.82rem;
   }

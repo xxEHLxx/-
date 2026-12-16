@@ -168,3 +168,8 @@ html.is-locked,
 html.is-locked body {
   overflow: hidden;
 }
+
+/* The clip reveal scales its media from 1.25: keep that inside the frame */
+html.motion-ok [data-reveal='clip'] {
+  overflow: hidden;
+}

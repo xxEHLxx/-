@@ -191,6 +191,7 @@ html:not(.motion-ok) .xp-spine span {
 }
 
 .xp-matrix__scroll {
+  position: relative; /* keeps the sr-only caption inside the scroller */
   overflow-x: auto;
 }
 
@@ -313,6 +314,11 @@ html:not(.motion-ok) .xp-spine span {
 
   .xp-item__learned ul {
     grid-template-columns: 1fr;
+  }
+
+  .xp-item__title {
+    font-size: clamp(1.15rem, 5.4vw, 2rem);
+    overflow-wrap: anywhere;
   }
 
   .xp-filters {

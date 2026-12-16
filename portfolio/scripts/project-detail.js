@@ -269,7 +269,7 @@ function renderCase(root, p) {
           <span>Étude de cas ${esc(p.index)} / ${pad(projects.length)}</span>
           <span>${p.categories.map(categoryLabel).map(esc).join(' · ')}</span>
         </div>
-        <h1 id="case-title" class="case-hero__title t-display" data-reveal="chars">${esc(p.name)}</h1>
+        <h1 id="case-title" class="case-hero__title t-display" style="--len:${Math.max(...p.name.split(/\s+/).map((w) => w.length))}" data-reveal="chars">${esc(p.name)}</h1>
         <div class="case-hero__sub">
           <p class="case-hero__kicker t-lead" data-reveal="words">${esc(p.kicker)}</p>
           ${p.status ? `<div data-reveal="fade">${badge(p.status)}</div>` : ''}

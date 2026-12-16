@@ -341,10 +341,14 @@
 .domain__icon svg {
   width: 0.9rem;
   height: 0.9rem;
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.domain__head[aria-expanded='true'] .domain__icon svg {
+  transform: rotate(135deg);
 }
 
 .domain__head[aria-expanded='true'] .domain__icon {
-  transform: rotate(135deg);
   background: var(--accent);
   border-color: var(--accent);
   color: var(--ink);

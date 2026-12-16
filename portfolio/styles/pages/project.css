@@ -28,7 +28,8 @@
 }
 
 .case-hero__title {
-  font-size: clamp(3rem, 13.5vw, 15rem);
+  /* never wider than the shell: capped by the longest word of the name */
+  font-size: min(clamp(3rem, 13.5vw, 15rem), calc((100vw - 2 * var(--margin)) / (var(--len, 6) * 0.9)));
   line-height: 0.82;
   overflow-wrap: anywhere;
 }

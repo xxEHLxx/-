@@ -35,7 +35,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Type scale — fluid ------------------------------------------------------- */
-  --fs-mega: clamp(3.4rem, 15.6vw, 21rem);
+  --fs-mega: clamp(2.6rem, 14.6vw, 21rem);
   --fs-display: clamp(3rem, 10.5vw, 12rem);
   --fs-h1: clamp(2.6rem, 7.2vw, 7.6rem);
   --fs-h2: clamp(2rem, 4.8vw, 5rem);

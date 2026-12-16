@@ -93,7 +93,7 @@ function renderChannel() {
       <p class="contact-pending__title t-h2">Le canal de contact public <em class="t-serif">sera publié ici.</em></p>
       <p class="t-meta t-muted">Aucune adresse n’est encore affichée sur ce site. En attendant, les études de cas détaillent la manière de travailler et les systèmes déjà construits.</p>
       <div class="cluster">
-        <a class="btn btn--primary" href="/pages/projects.html">${roll('Voir les études de cas')}<span class="btn__arrow" aria-hidden="true">${icons.arrow}</span></a>
+        <a class="btn btn--primary" href="/pages/projects.html">${roll('Études de cas')}<span class="btn__arrow" aria-hidden="true">${icons.arrow}</span></a>
         <a class="btn" href="/pages/about.html">${roll('Lire l’approche')}</a>
       </div>
     </div>`;

@@ -212,7 +212,7 @@
 
 .layers__row {
   display: grid;
-  grid-template-columns: 2.5rem 1fr auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
   padding: 1.1rem 1.25rem;
@@ -243,6 +243,8 @@
 }
 
 .layers__row span:last-child {
+  max-width: 14ch;
+  text-align: right;
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   color: var(--fg-muted);
@@ -443,7 +445,7 @@
 .about-outro__title {
   max-width: 12ch;
   margin-top: 1.5rem;
-  font-size: clamp(2.8rem, 8.6vw, 9.5rem);
+  font-size: clamp(1.9rem, 7.4vw, 8.4rem);
   font-variation-settings: 'wdth' 125, 'wght' 800;
   font-weight: 800;
   line-height: 0.84;
@@ -547,5 +549,24 @@
 
   .principles__text {
     grid-column: 1;
+  }
+}
+
+/* Medium screens: the layer role moves under its name instead of colliding */
+@media (max-width: 75em) {
+  .layers__row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+
+  .layers__row span:last-child {
+    grid-column: 2;
+    max-width: none;
+    text-align: left;
+  }
+
+  .layers__row strong {
+    font-size: clamp(0.95rem, 1.7vw, 1.2rem);
+    overflow-wrap: anywhere;
   }
 }
