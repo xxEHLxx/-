@@ -182,6 +182,10 @@ samp {
   letter-spacing: 0;
 }
 
+.t-mono {
+  font-family: var(--font-mono);
+}
+
 .t-index {
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
