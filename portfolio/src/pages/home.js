@@ -69,6 +69,7 @@ export default {
     <div class="hero__rule" aria-hidden="true"></div>
     <p class="hero__lede">Licence de mathématiques et physique à l’${site.university}. En dehors des cours, j’écris du code, surtout pour automatiser des choses&#8239;: des bots de messagerie, et un agent IA qui travaille seul sur un serveur.</p>
     <p class="hero__langs"><strong>Rappel.</strong> C, C++, Python, JavaScript, HTML, CSS. <a href="/competences">Les langages</a></p>
+    <p class="hero__play"><a class="arrow-link" href="/explorer">Explorer le portfolio en jouant</a></p>
   </div>
   <div class="hero__fig">
   <figure class="newton-sketch">

@@ -18,6 +18,7 @@ import projectsPage from '../src/pages/projects.js';
 import { projectPages } from '../src/pages/project.js';
 import skills from '../src/pages/skills.js';
 import contact from '../src/pages/contact.js';
+import explorer from '../src/pages/explorer.js';
 import notFound from '../src/pages/not-found.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -71,7 +72,7 @@ async function build() {
   };
   const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: `${baseUrl}/`, inLanguage: 'fr-FR' };
 
-  const pages = [home, about, projectsPage, ...projectPages, skills, contact, notFound];
+  const pages = [home, about, projectsPage, ...projectPages, skills, contact, explorer, notFound];
 
   for (const page of pages) {
     let jsonLd = page.id === 'home' ? [personLd, websiteLd] : [];

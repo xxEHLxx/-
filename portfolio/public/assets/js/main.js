@@ -9,6 +9,7 @@ import { initCopy } from './modules/ui.js';
 import { initProject } from './modules/project.js';
 import { initSkills } from './modules/skills.js';
 import { initAbout } from './modules/about.js';
+import { initExplorer } from './modules/explorer.js';
 
 if (hasGsap) gsap.registerPlugin(ScrollTrigger);
 
@@ -28,6 +29,7 @@ function boot() {
   safe(initProject);
   safe(initSkills);
   safe(initAbout);
+  safe(initExplorer);
   safe(initReveals);
   html.classList.add('is-ready');
 

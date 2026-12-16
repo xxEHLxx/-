@@ -563,6 +563,101 @@ sub { font-size: 0.7em; line-height: 0; }
 .contact .h3 { margin-top: var(--s7); }
 .contact .note { margin-top: var(--s5); }
 
+/* ---------- 13 bis. Explorer ---------- */
+.hero__play { margin-top: var(--s2); }
+.explorer__play { padding-bottom: var(--s7); }
+.stage {
+  position: relative;
+  height: clamp(440px, 72vh, 760px);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper);
+}
+.stage[hidden] { display: none; }
+.stage__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage__focus { position: absolute; inset: 0; z-index: 1; touch-action: none; cursor: crosshair; }
+.stage__focus:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+.stage__hud {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  z-index: 2;
+  padding: var(--s2) var(--s3);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--rule);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.stage__map { position: absolute; top: var(--s3); right: var(--s3); z-index: 3; display: grid; gap: var(--s1); justify-items: end; }
+.stage__mini { width: 168px; height: 124px; border: 1px solid var(--rule); cursor: pointer; }
+.stage__count { padding: 0 var(--s2); background: rgba(255, 255, 255, 0.92); color: var(--red); font-size: var(--fs-sm); }
+.stage__card {
+  position: absolute;
+  right: var(--s3);
+  bottom: var(--s3);
+  z-index: 3;
+  width: min(360px, calc(100% - 24px));
+  padding: var(--s4) var(--s4) var(--s2);
+  background: var(--paper);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  box-shadow: 4px 4px 0 var(--grid);
+}
+.stage__card[hidden] { display: none; }
+.stage__label { color: var(--red); font-size: var(--fs-sm); }
+.stage__title { font-family: var(--serif); font-style: italic; font-size: var(--fs-lg); line-height: 1.2; color: var(--ink); margin: var(--s1) 0 var(--s2); }
+.stage__text { font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
+.stage__start {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s3);
+  background: rgba(255, 255, 255, 0.9);
+  text-align: center;
+}
+.stage__start[hidden] { display: none; }
+.stage__start .ink-btn { min-width: 160px; justify-content: center; font-size: var(--fs-md); }
+.stage__help { max-width: 72ch; margin-top: var(--s3); }
+@media (max-width: 640px) {
+  .stage { height: 72vh; }
+  .stage__hud { font-size: 12px; }
+  .stage__mini { width: 112px; height: 83px; }
+  .stage__card { left: var(--s3); right: var(--s3); width: auto; }
+}
+
+.dest { border-top: 1px solid var(--text); }
+.dest__item {
+  display: grid;
+  grid-template-columns: 9ch minmax(0, 1fr) auto auto;
+  gap: 0 var(--s5);
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px dotted var(--rule);
+}
+.dest__n { color: var(--red); font-size: var(--fs-sm); }
+.dest__title { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; font-family: var(--serif); font-size: var(--fs-md); }
+.dest__pos { color: var(--faint); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.dest__go[hidden] { display: none; }
+.dest__item.is-visited .dest__n::after { content: ' ✓'; color: var(--ink); }
+@media (max-width: 640px) {
+  .dest__item { grid-template-columns: 1fr auto; padding-block: var(--s2); }
+  .dest__n, .dest__pos { grid-column: 1; }
+  .dest__title { grid-column: 1; grid-row: 2; }
+  .dest__pos { grid-row: 3; }
+  .dest__go { grid-column: 2; grid-row: 1 / 4; }
+}
+.two-col--flat { padding-bottom: 0; }
+.explorer__eq { font-family: var(--serif); font-style: italic; font-size: var(--fs-lg); color: var(--ink); margin-bottom: var(--s5) !important; }
+.vec { position: relative; display: inline-block; font-weight: 500; }
+.vec::before { content: '→'; position: absolute; left: 50%; top: -0.62em; transform: translateX(-50%); font-size: 0.6em; font-style: normal; line-height: 1; }
+
 /* ---------- 14. Mouvement : 150 à 250 ms ---------- */
 /* Le nom s’écrit de gauche à droite, une fois par chargement */
 .js:not(.reduced-motion) [data-ink] { animation: ink-write var(--t-slow) var(--ease) both; }

@@ -24,7 +24,7 @@ export const socialLinks = (sep = '') =>
 
 function footer(hideCta = false) {
   const year = new Date().getFullYear();
-  const nav = site.nav.map((l) => `<li><a href="${l.href}">${l.label}</a></li>`).join('');
+  const nav = [...site.nav, { href: '/explorer', label: 'Explorer' }].map((l) => `<li><a href="${l.href}">${l.label}</a></li>`).join('');
   const social = site.socials.map((s) => `<li><a href="${s.url}" rel="me">${s.label}</a></li>`).join('');
   return `
 <footer class="site-footer">
