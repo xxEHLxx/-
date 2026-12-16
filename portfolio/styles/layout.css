@@ -1,0 +1,222 @@
+/* ==========================================================================
+   layout.css — page shell, 12-column grid, sections, global surfaces
+   ========================================================================== */
+
+html {
+  background: var(--ink);
+  scrollbar-color: var(--slate) var(--ink);
+}
+
+body {
+  position: relative;
+  overflow-x: clip;
+}
+
+main {
+  position: relative;
+  display: block;
+  isolation: isolate;
+}
+
+/* Shell + grid -------------------------------------------------------------- */
+
+.shell {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--margin);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+/* Column helpers (desktop first, simplified in responsive.css) */
+.c-1-4 { grid-column: 1 / 5; }
+.c-1-5 { grid-column: 1 / 6; }
+.c-1-6 { grid-column: 1 / 7; }
+.c-1-7 { grid-column: 1 / 8; }
+.c-1-8 { grid-column: 1 / 9; }
+.c-1-9 { grid-column: 1 / 10; }
+.c-1-10 { grid-column: 1 / 11; }
+.c-1-12 { grid-column: 1 / -1; }
+.c-2-12 { grid-column: 2 / -1; }
+.c-3-12 { grid-column: 3 / -1; }
+.c-3-10 { grid-column: 3 / 11; }
+.c-4-12 { grid-column: 4 / -1; }
+.c-4-10 { grid-column: 4 / 11; }
+.c-5-12 { grid-column: 5 / -1; }
+.c-6-12 { grid-column: 6 / -1; }
+.c-7-12 { grid-column: 7 / -1; }
+.c-8-12 { grid-column: 8 / -1; }
+.c-9-12 { grid-column: 9 / -1; }
+.c-5-10 { grid-column: 5 / 11; }
+.c-5-9 { grid-column: 5 / 10; }
+
+/* Sections ------------------------------------------------------------------- */
+
+.section {
+  position: relative;
+  padding-block: var(--section-y);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.section--tight {
+  padding-block: calc(var(--section-y) * 0.6);
+}
+
+.section--flush-top {
+  padding-top: 0;
+}
+
+.surface {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.stack > * + * {
+  margin-top: var(--stack, 1.25rem);
+}
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cluster, 0.5rem);
+  align-items: center;
+}
+
+/* Page heads (inner pages) ------------------------------------------------- */
+
+.page-head {
+  position: relative;
+  padding-top: calc(var(--header-h) + clamp(3rem, 9vw, 9rem));
+  padding-bottom: clamp(3rem, 7vw, 7rem);
+  overflow: hidden;
+}
+
+.page-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: clamp(2rem, 5vw, 4.5rem);
+  border-bottom: var(--hair) solid var(--line);
+  color: var(--fg-muted);
+}
+
+.page-head__title {
+  position: relative;
+  z-index: 1;
+}
+
+.page-head__intro {
+  margin-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+/* Global texture (grain) ---------------------------------------------------- */
+
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-texture);
+  pointer-events: none;
+  background-image: url('/assets/textures/grain.svg');
+  background-size: 180px 180px;
+  opacity: 0.075;
+  mix-blend-mode: overlay;
+}
+
+/* Construction grid overlay (toggle with "G") ------------------------------ */
+
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-header) - 1);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.grid-overlay.is-visible {
+  opacity: 1;
+}
+
+.grid-overlay .shell,
+.grid-overlay .grid {
+  height: 100%;
+}
+
+.grid-overlay span {
+  height: 100%;
+  background: rgba(255, 90, 31, 0.06);
+  border-inline: 1px solid rgba(255, 90, 31, 0.22);
+}
+
+/* Accessibility helpers ------------------------------------------------------ */
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: calc(var(--z-preloader) + 1);
+  padding: 0.85rem 1.1rem;
+  background: var(--accent);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: translateY(-160%);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+[data-surface='signal'] :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* No-JS navigation fallback */
+.noscript-nav {
+  position: relative;
+  z-index: var(--z-header);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  padding: 1rem var(--margin);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.noscript-nav a {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}

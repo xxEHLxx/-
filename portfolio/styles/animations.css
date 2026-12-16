@@ -1,0 +1,167 @@
+/* ==========================================================================
+   animations.css — keyframes, reveal initial states, reduced-motion layer
+   GSAP drives the choreography; CSS only defines starting states and
+   lightweight ambient loops. Without JS or with reduced motion, everything
+   is visible and static.
+   ========================================================================== */
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 0.55rem rgba(255, 90, 31, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 31, 0);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes failsafe-hide {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+@keyframes failsafe-show {
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+}
+
+@keyframes rotate-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Split text structures (created by scripts/animations.js)
+   -------------------------------------------------------------------------- */
+
+.split-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* room for descenders and wide glyph overshoot */
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+  padding-right: 0.02em;
+  margin-right: -0.02em;
+}
+
+.split-unit {
+  display: inline-block;
+  will-change: transform;
+}
+
+.split-char {
+  display: inline-block;
+}
+
+/* --------------------------------------------------------------------------
+   Reveal initial states — only when motion is allowed and JS is running.
+   html.motion-ok is set in <head>; html.js-booted when app.js starts.
+   -------------------------------------------------------------------------- */
+
+html.motion-ok [data-reveal] {
+  opacity: 0;
+}
+
+html.motion-ok [data-reveal].is-split,
+html.motion-ok [data-reveal].is-revealed {
+  opacity: 1;
+}
+
+/* If JS never boots, show everything after a short delay */
+html.motion-ok:not(.js-booted) [data-reveal] {
+  animation: failsafe-show 0.6s 2.5s forwards;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion — system preference or user toggle (html.motion-reduced)
+   -------------------------------------------------------------------------- */
+
+html.motion-reduced *,
+html.motion-reduced *::before,
+html.motion-reduced *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+html.motion-reduced .marquee__track {
+  animation: none;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee__track {
+    animation: none;
+    flex-wrap: wrap;
+  }
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+html.is-locked,
+html.is-locked body {
+  overflow: hidden;
+}

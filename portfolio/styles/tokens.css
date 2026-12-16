@@ -1,0 +1,108 @@
+/* ==========================================================================
+   tokens.css — design tokens of the WARREN LIONEL® identity
+   "Signal" system: ink, coal, graphite, paper + one electric accent.
+   Colors are mirrored in settings.js (theme.colors) and re-applied at boot.
+   ========================================================================== */
+
+:root {
+  /* Palette ---------------------------------------------------------------- */
+  --ink: #0b0b0c;
+  --coal: #131315;
+  --graphite: #1d1d20;
+  --slate: #2a2a2f;
+  --paper: #ece8df;
+  --paper-deep: #ded9cd;
+  --accent: #ff5a1f; /* Signal orange — graphic use + text on dark */
+  --accent-ink: #b23100; /* AA text on paper */
+
+  --fog: #8d8a84; /* secondary text on dark, 5.9:1 on ink */
+  --fog-ink: #5d5a54; /* secondary text on paper, 5.6:1 */
+
+  /* Semantic — default (dark) surface ---------------------------------------- */
+  --bg: var(--ink);
+  --bg-raised: var(--coal);
+  --fg: var(--paper);
+  --fg-muted: var(--fog);
+  --line: rgba(236, 232, 223, 0.14);
+  --line-strong: rgba(236, 232, 223, 0.32);
+  --signal: var(--accent);
+  --signal-text: var(--accent);
+  --selection: var(--accent);
+
+  /* Type families -------------------------------------------------------------- */
+  --font-sans: 'Archivo', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Times New Roman', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Type scale — fluid ------------------------------------------------------- */
+  --fs-mega: clamp(3.4rem, 15.6vw, 21rem);
+  --fs-display: clamp(3rem, 10.5vw, 12rem);
+  --fs-h1: clamp(2.6rem, 7.2vw, 7.6rem);
+  --fs-h2: clamp(2rem, 4.8vw, 5rem);
+  --fs-h3: clamp(1.4rem, 2.3vw, 2.1rem);
+  --fs-h4: clamp(1.15rem, 1.4vw, 1.35rem);
+  --fs-lead: clamp(1.2rem, 1.1rem + 0.9vw, 2rem);
+  --fs-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+  --fs-small: 0.875rem;
+  --fs-meta: 0.6875rem;
+
+  /* Layout ------------------------------------------------------------------- */
+  --margin: clamp(1rem, 4vw, 4rem);
+  --gutter: clamp(0.75rem, 1.6vw, 2rem);
+  --cols: 12;
+  --max: 120rem;
+  --header-h: 4.5rem;
+  --section-y: clamp(5rem, 12vw, 12rem);
+
+  /* Shape -------------------------------------------------------------------- */
+  --hair: 1px;
+  --radius: 2px;
+
+  /* Motion ------------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --dur-fast: 0.2s;
+  --dur: 0.45s;
+  --dur-slow: 0.9s;
+
+  /* Layers ------------------------------------------------------------------- */
+  --z-texture: 1;
+  --z-header: 50;
+  --z-menu: 60;
+  --z-toast: 70;
+  --z-cursor: 80;
+  --z-transition: 90;
+  --z-preloader: 100;
+
+  color-scheme: dark;
+}
+
+/* Paper (light) surface — any element can switch with data-surface="paper" */
+[data-surface='paper'] {
+  --bg: var(--paper);
+  --bg-raised: var(--paper-deep);
+  --fg: var(--ink);
+  --fg-muted: var(--fog-ink);
+  --line: rgba(11, 11, 12, 0.14);
+  --line-strong: rgba(11, 11, 12, 0.34);
+  --signal-text: var(--accent-ink);
+  color-scheme: light;
+}
+
+[data-surface='graphite'] {
+  --bg: var(--graphite);
+  --bg-raised: var(--slate);
+}
+
+[data-surface='signal'] {
+  --bg: var(--accent);
+  --bg-raised: #ff6f3a;
+  --fg: var(--ink);
+  --fg-muted: rgba(11, 11, 12, 0.8);
+  --line: rgba(11, 11, 12, 0.2);
+  --line-strong: rgba(11, 11, 12, 0.45);
+  --signal: var(--ink);
+  --signal-text: var(--ink);
+  color-scheme: light;
+}
