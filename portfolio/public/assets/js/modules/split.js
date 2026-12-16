@@ -68,6 +68,11 @@ export function splitLines(el) {
   const groups = [];
   let lastTop = null;
   words.forEach((w) => {
+    // Un exposant reste sur la ligne du mot qui le précède
+    if (w.tagName === 'SUP' && groups.length) {
+      groups[groups.length - 1].push(w);
+      return;
+    }
     const top = Math.round(w.getBoundingClientRect().top);
     if (lastTop === null || Math.abs(top - lastTop) > 4) {
       groups.push([]);
