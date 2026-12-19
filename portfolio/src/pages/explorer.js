@@ -84,7 +84,7 @@ export default {
         <p>Pas le temps&#8239;? <a href="/projets">La liste des projets</a></p>
       </div>
     </div>
-    <p class="stage__help note" id="stage-help" data-stage-help hidden>Flèches, ZQSD ou WASD&#8239;: pousser. Espace&#8239;: freiner. Entrée&#8239;: ouvrir. Au doigt ou à la souris&#8239;: glisser pour pousser, toucher un exercice pour y aller. La mini-carte et les boutons «&#8239;Y aller&#8239;» lancent le pilote automatique.</p>
+    <p class="stage__help note" id="stage-help" data-stage-help hidden><span class="stage__help-keys">Flèches, ZQSD ou WASD&#8239;: pousser. Espace&#8239;: freiner. Entrée&#8239;: ouvrir. À la souris&#8239;: glisser pour pousser, cliquer sur un exercice pour y aller. </span><span class="stage__help-touch">Glissez le doigt sur le terrain pour pousser le point, touchez un exercice pour y aller, puis «&#8239;Ouvrir&#8239;» sur la fiche. </span>La mini-carte et les boutons «&#8239;Y aller&#8239;» lancent le pilote automatique.</p>
     <p class="visually-hidden" data-announce aria-live="polite"></p>
   </section>
 

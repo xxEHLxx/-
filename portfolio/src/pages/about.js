@@ -40,7 +40,7 @@ export default {
 
     <figure class="margin-fig" data-interference>
       ${interference()}
-      <figcaption><span class="fig-n">Fig. 1</span> Deux sources, deux familles de cercles. Leurs croisements dessinent des franges, comme en interférence. Sur ordinateur, la seconde source suit la souris.</figcaption>
+      <figcaption><span class="fig-n">Fig. 1</span> Deux sources, deux familles de cercles. Leurs croisements dessinent des franges, comme en interférence. La seconde source suit la souris, ou le doigt sur un écran tactile.</figcaption>
     </figure>
   </div>
 </div>`,
